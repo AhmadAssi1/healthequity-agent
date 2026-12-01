@@ -9,6 +9,18 @@ services:
     envVars:
       - key: HEALTHEQUITY_LOCAL_ONLY
         value: "1"
+      - key: HEALTHEQUITY_SHOW_MLFLOW_MONITORING
+        value: "0"
+      - key: MLFLOW_TRACKING_URI
+        sync: false
+      - key: MLFLOW_TRACKING_USERNAME
+        sync: false
+      - key: MLFLOW_TRACKING_PASSWORD
+        sync: false
+      - key: MLFLOW_HTTP_REQUEST_TIMEOUT
+        value: "10"
+      - key: MLFLOW_HTTP_REQUEST_MAX_RETRIES
+        value: "0"
       - key: OPENBLAS_NUM_THREADS
         value: "1"
       - key: OMP_NUM_THREADS

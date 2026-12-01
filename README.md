@@ -25,9 +25,10 @@ Updated November 26, 2026.
 | CSV CLI | Custom mappings, automatic artifact saving, failure records, and offline review of saved runs |
 | PDF reporting | Phone-readable management PDF with section bookmarks, labelled subgroup rates, TPR/FPR charts, and a responsive HTML companion |
 | Web interface | Streamlit audit and demo, editable column mapping, and draft PDF download |
+| Monitoring | Six-batch drift and subgroup trends, plus MLflow audit and evaluation metrics in local Compose |
 | Containers | App image and local Compose stack with persistent MLflow storage |
 | Public deployment | Render beta with automatic deploys configured after successful GitHub checks; see the [deployment guide](docs/deployment.md) |
-| Planned product work | Audit monitoring and white-label configuration |
+| Planned product work | Hosted MLflow tracking and white-label configuration |
 
 The selected provider is **OpenAI**, using `gpt-4.1-mini` in the recorded live
 runs; the original brief names Gemini. The provider/model configuration remains
@@ -247,10 +248,31 @@ To check experiment and artifact logging with an offline evaluation:
 docker compose exec app python -m evals --scenario no_gap --mlflow --output-dir /tmp/evaluations
 ```
 
-The run appears under **agent-evals** in MLflow. Automatic tracking of web
-audits is planned. Stop the services with `docker compose down`. A named volume
-retains the MLflow database and artifacts across restarts. The build only includes
-the runtime code and bundled demo sample. Credentials are passed at runtime.
+The evaluation appears under **agent-evals**. Run **Demo** or audit a synthetic
+CSV in the web app to check the **audits** experiment. Each audit with validated
+inputs records its column mapping, dataset fingerprint, eligible-group results
+and suppression counts in `audit.json`, and tool timings and available agent
+telemetry in `trace.json`. An archived PDF is attached when rendering succeeds
+and lists suppression reasons and counts without excluded category names. The
+bundled demo references the registered baseline's original run. A standalone
+app can enable tracking by setting `MLFLOW_TRACKING_URI` in its environment.
+
+Open **Monitoring** to compare the six simulated Diabetes batches. Choose
+**Audit operations** in local Compose to review the latest 100 audit runs and
+up to 50 evaluation suites from the connected MLflow store. Agent validity and
+validator rates use the runs with a recorded verdict. Tool retries count a
+subsequent execution of a tool after an error within the same agent run. The
+evaluation view keeps live and offline suites separate.
+
+Standalone deployments can enable **Audit operations** with
+`HEALTHEQUITY_SHOW_MLFLOW_MONITORING=1` alongside `MLFLOW_TRACKING_URI` on a
+local or otherwise access-controlled app. Public monitoring displays the
+bundled simulation. See the [drift simulation guide](docs/drift-simulation.md)
+to regenerate the history from the saved baseline.
+
+Stop the services with `docker compose down`. A named volume retains the MLflow
+database and artifacts across restarts. The build only includes the runtime code
+and bundled demo sample. Credentials are passed at runtime.
 
 If an older build reports `unable to open database file`, repair the ownership of
 the existing MLflow volume and restart the stack:

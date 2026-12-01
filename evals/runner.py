@@ -12,6 +12,7 @@ from pydantic import ValidationError
 from app.agent import AuditAgent
 from app.agent_config import AgentConfig
 from app.agent_errors import AgentRunError
+from app.agent_schemas import STRUCTURED_OUTPUT_SCHEMA_ERRORS
 from app.llm_config import LLMConfig, load_llm_config
 from app.openai_provider import OpenAIProvider
 from app.tools import AuditToolSession
@@ -49,12 +50,8 @@ def usage_totals(trace):
 
 def schema_failure_count(trace):
     """Claim rejections and provider errors are distinct from schema failures."""
-    schema_errors = {
-        "Structured output parsing failed.",
-        "AuditFindings schema validation failed.",
-    }
     return sum(t.get("structured_response_requested", False)
-               and t.get("error") in schema_errors for t in trace.get("turns", []))
+               and t.get("error") in STRUCTURED_OUTPUT_SCHEMA_ERRORS for t in trace.get("turns", []))
 
 
 def run_suite(cases, *, output_dir, mode, llm_config, provider_factory,

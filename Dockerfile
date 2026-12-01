@@ -31,6 +31,7 @@ COPY healthequity/ ./healthequity/
 COPY evals/ ./evals/
 COPY docs/methodology.md ./docs/methodology.md
 COPY data/samples/diabetes_audit_sample.csv data/samples/diabetes_audit_sample_metadata.json ./data/samples/
+COPY data/samples/diabetes_drift_history.json ./data/samples/
 COPY config.yaml streamlit_app.py ./
 
 USER app

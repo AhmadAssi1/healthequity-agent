@@ -10,6 +10,11 @@ from app.llm_config import LLMConfig
 from app.llm_schemas import LLMMessage, LLMResponse, ToolCall, ToolResult
 from app.tool_contracts import ClaimsValidationOutput
 
+STRUCTURED_OUTPUT_SCHEMA_ERRORS = frozenset({
+    "Structured output parsing failed.",
+    "AuditFindings schema validation failed.",
+})
+
 
 class ToolExecutionRecord(AuditBaseModel):
     call: ToolCall

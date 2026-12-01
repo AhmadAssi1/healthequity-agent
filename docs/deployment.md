@@ -20,6 +20,32 @@ local Compose stack also supports OpenAI-assisted audits and MLflow tracking.
 The Free instance has 512 MB of memory and can go to sleep when idle. The first
 visit after a period of inactivity may need to wait for the service to start.
 
+## Connect a persistent MLflow store
+
+Use a private MLflow tracking service with durable run and artifact storage and
+an HTTPS endpoint. The Render Free service has an ephemeral filesystem. A
+private DagsHub project can provide both stores for the non-commercial demo.
+Create a dedicated project and use a credential with write access to that
+project. Keep the tracking project's visibility private.
+
+| Render environment variable | Value |
+| --- | --- |
+| `MLFLOW_TRACKING_URI` | Private HTTPS tracking endpoint. For DagsHub, use `https://dagshub.com/<account>/<project>.mlflow`. |
+| `MLFLOW_TRACKING_USERNAME` | Tracking service username |
+| `MLFLOW_TRACKING_PASSWORD` | Tracking service access token or password |
+
+Set these values in the existing Render service's **Environment** settings.
+Render skips new `sync: false` entries in an existing Blueprint. The public
+Monitoring page displays the bundled drift simulation. Review hosted audit
+records in the authenticated MLflow interface.
+
+After the deployment reaches **Live**, run **Demo** and **Audit** with a
+synthetic CSV. Verify both runs in the `audits` experiment with `audit.json`,
+`trace.json`, and `audit.pdf`. The hosted upload screen discloses that aggregate
+reports and execution metrics are stored. See the [DagsHub MLflow guide](
+https://dagshub.com/docs/integration_guide/mlflow_tracking/) for authentication
+and artifact storage.
+
 ## Week 5 external test
 
 On November 26, 2026, Ahmad confirmed that a tester outside the project opened

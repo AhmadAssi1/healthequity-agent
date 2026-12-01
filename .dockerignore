@@ -17,6 +17,7 @@
 !data/samples/
 !data/samples/diabetes_audit_sample.csv
 !data/samples/diabetes_audit_sample_metadata.json
+!data/samples/diabetes_drift_history.json
 
 **/__pycache__/
 **/*.py[cod]

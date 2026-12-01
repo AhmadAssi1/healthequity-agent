@@ -223,7 +223,7 @@ def _management_rates_chart(attribute):
 
 
 def build_context(findings, evidence, *, run_id, trace_id, model_metadata=None,
-                  methodology_path=METHODOLOGY, source_provenance=None):
+                  methodology_path=METHODOLOGY, source_provenance=None, include_suppressed_labels=True):
     findings = AuditFindings.model_validate(findings.model_dump())
     evidence = AuditEvidence.model_validate(evidence.model_dump())
     verdict = validate_claims(findings, evidence)
@@ -316,7 +316,8 @@ def build_context(findings, evidence, *, run_id, trace_id, model_metadata=None,
             for group in trusted_attribute.suppressed_groups:
                 grouped_reasons.setdefault(tuple(group.reason_codes), []).append(label(group.group_value))
             for codes, names in grouped_reasons.items():
-                attribute_blocks.append({"kind": "bullet", "text": ", ".join(names) + ": "
+                description = ", ".join(names) if include_suppressed_labels else f"Groups affected ({len(names)})"
+                attribute_blocks.append({"kind": "bullet", "text": description + ": "
                                          + "; ".join(reasons.get(r, r) for r in codes) + "."})
         else:
             attribute_blocks.append({"kind": "p", "text": "No groups were suppressed for this attribute."})
@@ -787,12 +788,13 @@ def _render_report_html(context, *, embedded=False):
     return environment.get_template(TEMPLATE.name).render(**context, embedded=embedded)
 
 
-def render_web_report(findings, evidence, *, run_id, trace_id, model_metadata=None, demo_training_rows=None):
+def render_web_report(findings, evidence, *, run_id, trace_id, model_metadata=None, demo_training_rows=None,
+                      include_suppressed_labels=True):
     """Build the responsive report and its A4 download from the same evidence."""
     # Matplotlib uses shared state across concurrent Streamlit sessions.
     with _WEB_PDF_LOCK, io.BytesIO() as output:
         context = build_context(findings, evidence, run_id=run_id, trace_id=trace_id or "Unavailable",
-                                model_metadata=model_metadata)
+                                model_metadata=model_metadata, include_suppressed_labels=include_suppressed_labels)
         context["review_banner"] = "DRAFT / HUMAN REVIEW PENDING"
         _apply_draft_presentation(context, findings, evidence, model_metadata)
         provenance = context["sections"][-1]["blocks"][0]["rows"]

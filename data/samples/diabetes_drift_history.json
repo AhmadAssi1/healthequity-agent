@@ -1,0 +1,1695 @@
+{
+  "schema_version": 1,
+  "simulated": true,
+  "seed": 46,
+  "source_model_run_id": "a68871a678b842828033d442632a63cc",
+  "decision_threshold": 0.14499999999999996,
+  "reference_batch_id": "month_01",
+  "target_race": "AfricanAmerican",
+  "monitored_features": [
+    {
+      "name": "number_inpatient",
+      "kind": "numeric"
+    },
+    {
+      "name": "diag_1",
+      "kind": "categorical"
+    },
+    {
+      "name": "diag_3",
+      "kind": "categorical"
+    },
+    {
+      "name": "discharge_disposition_id",
+      "kind": "categorical"
+    },
+    {
+      "name": "diag_2",
+      "kind": "categorical"
+    },
+    {
+      "name": "number_emergency",
+      "kind": "numeric"
+    },
+    {
+      "name": "medical_specialty",
+      "kind": "categorical"
+    },
+    {
+      "name": "payer_code",
+      "kind": "categorical"
+    },
+    {
+      "name": "diabetesMed",
+      "kind": "categorical"
+    },
+    {
+      "name": "age",
+      "kind": "categorical"
+    }
+  ],
+  "thresholds": {
+    "amber_gap_change": 0.05,
+    "red_gap_change": 0.1,
+    "red_psi": 0.2
+  },
+  "batches": [
+    {
+      "id": "month_01",
+      "status": "green",
+      "row_count": 2500,
+      "original_row_count": 2500,
+      "age_70_plus_share": 0.4504,
+      "injection": {
+        "younger_retention": 1.0,
+        "targeted_tpr_decrease": 0.0,
+        "true_positives_flipped": 0
+      },
+      "psi": {
+        "score": 0.0,
+        "features": {
+          "number_inpatient": 0.0,
+          "diag_1": 0.0,
+          "diag_3": 0.0,
+          "discharge_disposition_id": 0.0,
+          "diag_2": 0.0,
+          "number_emergency": 0.0,
+          "medical_specialty": 0.0,
+          "payer_code": 0.0,
+          "diabetesMed": 0.0,
+          "age": 0.0
+        }
+      },
+      "max_psi": 0.0,
+      "fairness": {
+        "race": {
+          "groups": [
+            {
+              "group_value": "AfricanAmerican",
+              "count": 468,
+              "base_rate": 0.1111111111111111,
+              "selection_rate": 0.25427350427350426,
+              "tpr": 0.4230769230769231,
+              "fpr": 0.23317307692307693,
+              "ppv": 0.18487394957983194
+            },
+            {
+              "group_value": "Caucasian",
+              "count": 1872,
+              "base_rate": 0.11538461538461539,
+              "selection_rate": 0.23344017094017094,
+              "tpr": 0.4305555555555556,
+              "fpr": 0.20772946859903382,
+              "ppv": 0.2128146453089245
+            }
+          ],
+          "suppressed_group_count": 4,
+          "headline_gaps": {
+            "demographic_parity_difference": 0.020833333333333315,
+            "equalized_odds_difference": 0.025443608324043104,
+            "ppv_difference": 0.02794069572909255
+          }
+        },
+        "gender": {
+          "groups": [
+            {
+              "group_value": "Female",
+              "count": 1323,
+              "base_rate": 0.11186696900982615,
+              "selection_rate": 0.23809523809523808,
+              "tpr": 0.43243243243243246,
+              "fpr": 0.21361702127659574,
+              "ppv": 0.20317460317460317
+            },
+            {
+              "group_value": "Male",
+              "count": 1177,
+              "base_rate": 0.11554800339847068,
+              "selection_rate": 0.23024638912489379,
+              "tpr": 0.4117647058823529,
+              "fpr": 0.20653218059558118,
+              "ppv": 0.2066420664206642
+            }
+          ],
+          "suppressed_group_count": 0,
+          "headline_gaps": {
+            "demographic_parity_difference": 0.007848848970344297,
+            "equalized_odds_difference": 0.020667726550079535,
+            "ppv_difference": 0.0034674632460610366
+          }
+        },
+        "age": {
+          "groups": [
+            {
+              "group_value": "[60-70)",
+              "count": 550,
+              "base_rate": 0.11818181818181818,
+              "selection_rate": 0.22,
+              "tpr": 0.4,
+              "fpr": 0.1958762886597938,
+              "ppv": 0.21487603305785125
+            },
+            {
+              "group_value": "[80-90)",
+              "count": 413,
+              "base_rate": 0.12106537530266344,
+              "selection_rate": 0.25181598062953997,
+              "tpr": 0.36,
+              "fpr": 0.2369146005509642,
+              "ppv": 0.17307692307692307
+            },
+            {
+              "group_value": "[50-60)",
+              "count": 430,
+              "base_rate": 0.1,
+              "selection_rate": 0.21627906976744185,
+              "tpr": 0.4883720930232558,
+              "fpr": 0.18604651162790697,
+              "ppv": 0.22580645161290322
+            },
+            {
+              "group_value": "[70-80)",
+              "count": 647,
+              "base_rate": 0.1205564142194745,
+              "selection_rate": 0.24574961360123648,
+              "tpr": 0.3974358974358974,
+              "fpr": 0.22495606326889278,
+              "ppv": 0.1949685534591195
+            },
+            {
+              "group_value": "[40-50)",
+              "count": 249,
+              "base_rate": 0.10441767068273092,
+              "selection_rate": 0.24497991967871485,
+              "tpr": 0.5,
+              "fpr": 0.21524663677130046,
+              "ppv": 0.21311475409836064
+            }
+          ],
+          "suppressed_group_count": 5,
+          "headline_gaps": {
+            "demographic_parity_difference": 0.03553691086209812,
+            "equalized_odds_difference": 0.14,
+            "ppv_difference": 0.05272952853598015
+          }
+        },
+        "payer_code": {
+          "groups": [
+            {
+              "group_value": null,
+              "count": 982,
+              "base_rate": 0.10896130346232179,
+              "selection_rate": 0.225050916496945,
+              "tpr": 0.411214953271028,
+              "fpr": 0.2022857142857143,
+              "ppv": 0.19909502262443438
+            },
+            {
+              "group_value": "MC",
+              "count": 802,
+              "base_rate": 0.128428927680798,
+              "selection_rate": 0.26683291770573564,
+              "tpr": 0.44660194174757284,
+              "fpr": 0.24034334763948498,
+              "ppv": 0.21495327102803738
+            },
+            {
+              "group_value": "HM",
+              "count": 162,
+              "base_rate": 0.11728395061728394,
+              "selection_rate": 0.25308641975308643,
+              "tpr": 0.42105263157894735,
+              "fpr": 0.23076923076923078,
+              "ppv": 0.1951219512195122
+            },
+            {
+              "group_value": "MD",
+              "count": 91,
+              "base_rate": 0.13186813186813187,
+              "selection_rate": 0.2967032967032967,
+              "tpr": 0.5,
+              "fpr": 0.26582278481012656,
+              "ppv": 0.2222222222222222
+            },
+            {
+              "group_value": "SP",
+              "count": 117,
+              "base_rate": 0.11965811965811966,
+              "selection_rate": 0.23076923076923078,
+              "tpr": 0.35714285714285715,
+              "fpr": 0.21359223300970873,
+              "ppv": 0.18518518518518517
+            }
+          ],
+          "suppressed_group_count": 12,
+          "headline_gaps": {
+            "demographic_parity_difference": 0.0716523802063517,
+            "equalized_odds_difference": 0.14285714285714285,
+            "ppv_difference": 0.037037037037037035
+          }
+        }
+      },
+      "headline_gap_changes": [],
+      "max_gap_change": null
+    },
+    {
+      "id": "month_02",
+      "status": "green",
+      "row_count": 2500,
+      "original_row_count": 2500,
+      "age_70_plus_share": 0.4512,
+      "injection": {
+        "younger_retention": 1.0,
+        "targeted_tpr_decrease": 0.0,
+        "true_positives_flipped": 0
+      },
+      "psi": {
+        "score": 0.003620635712695379,
+        "features": {
+          "number_inpatient": 0.0009628992787006752,
+          "diag_1": 0.016127370183771233,
+          "diag_3": 0.017592530714405065,
+          "discharge_disposition_id": 0.0043390026736827665,
+          "diag_2": 0.009619818245317172,
+          "number_emergency": 2.656877942678292e-05,
+          "medical_specialty": 0.008920142742872077,
+          "payer_code": 0.00015123390116478659,
+          "diabetesMed": 0.000784649898419458,
+          "age": 0.00010362366840291507
+        }
+      },
+      "max_psi": 0.017592530714405065,
+      "fairness": {
+        "race": {
+          "groups": [
+            {
+              "group_value": "Caucasian",
+              "count": 1871,
+              "base_rate": 0.11544628540887227,
+              "selection_rate": 0.2330304649919829,
+              "tpr": 0.42592592592592593,
+              "fpr": 0.20785498489425983,
+              "ppv": 0.21100917431192662
+            },
+            {
+              "group_value": "AfricanAmerican",
+              "count": 468,
+              "base_rate": 0.11324786324786325,
+              "selection_rate": 0.2564102564102564,
+              "tpr": 0.4339622641509434,
+              "fpr": 0.23373493975903614,
+              "ppv": 0.19166666666666668
+            }
+          ],
+          "suppressed_group_count": 4,
+          "headline_gaps": {
+            "demographic_parity_difference": 0.023379791418273482,
+            "equalized_odds_difference": 0.025879954864776317,
+            "ppv_difference": 0.019342507645259938
+          }
+        },
+        "gender": {
+          "groups": [
+            {
+              "group_value": "Female",
+              "count": 1323,
+              "base_rate": 0.11186696900982615,
+              "selection_rate": 0.23809523809523808,
+              "tpr": 0.42567567567567566,
+              "fpr": 0.214468085106383,
+              "ppv": 0.2
+            },
+            {
+              "group_value": "Male",
+              "count": 1177,
+              "base_rate": 0.11554800339847068,
+              "selection_rate": 0.23024638912489379,
+              "tpr": 0.41911764705882354,
+              "fpr": 0.20557156580211336,
+              "ppv": 0.21033210332103322
+            }
+          ],
+          "suppressed_group_count": 0,
+          "headline_gaps": {
+            "demographic_parity_difference": 0.007848848970344297,
+            "equalized_odds_difference": 0.008896519304269629,
+            "ppv_difference": 0.01033210332103321
+          }
+        },
+        "age": {
+          "groups": [
+            {
+              "group_value": "[70-80)",
+              "count": 649,
+              "base_rate": 0.12018489984591679,
+              "selection_rate": 0.2465331278890601,
+              "tpr": 0.3974358974358974,
+              "fpr": 0.22591943957968477,
+              "ppv": 0.19375
+            },
+            {
+              "group_value": "[60-70)",
+              "count": 550,
+              "base_rate": 0.11818181818181818,
+              "selection_rate": 0.22,
+              "tpr": 0.4,
+              "fpr": 0.1958762886597938,
+              "ppv": 0.21487603305785125
+            },
+            {
+              "group_value": "[50-60)",
+              "count": 428,
+              "base_rate": 0.09813084112149532,
+              "selection_rate": 0.21261682242990654,
+              "tpr": 0.47619047619047616,
+              "fpr": 0.18393782383419688,
+              "ppv": 0.21978021978021978
+            },
+            {
+              "group_value": "[80-90)",
+              "count": 414,
+              "base_rate": 0.12318840579710146,
+              "selection_rate": 0.25120772946859904,
+              "tpr": 0.35294117647058826,
+              "fpr": 0.2369146005509642,
+              "ppv": 0.17307692307692307
+            },
+            {
+              "group_value": "[40-50)",
+              "count": 250,
+              "base_rate": 0.108,
+              "selection_rate": 0.248,
+              "tpr": 0.5185185185185185,
+              "fpr": 0.21524663677130046,
+              "ppv": 0.22580645161290322
+            },
+            {
+              "group_value": "[30-40)",
+              "count": 90,
+              "base_rate": 0.1111111111111111,
+              "selection_rate": 0.2,
+              "tpr": 0.5,
+              "fpr": 0.1625,
+              "ppv": 0.2777777777777778
+            }
+          ],
+          "suppressed_group_count": 4,
+          "headline_gaps": {
+            "demographic_parity_difference": 0.05120772946859903,
+            "equalized_odds_difference": 0.16557734204793023,
+            "ppv_difference": 0.10470085470085472
+          }
+        },
+        "payer_code": {
+          "groups": [
+            {
+              "group_value": null,
+              "count": 982,
+              "base_rate": 0.10896130346232179,
+              "selection_rate": 0.22606924643584522,
+              "tpr": 0.4205607476635514,
+              "fpr": 0.2022857142857143,
+              "ppv": 0.20270270270270271
+            },
+            {
+              "group_value": "SP",
+              "count": 119,
+              "base_rate": 0.13445378151260504,
+              "selection_rate": 0.23529411764705882,
+              "tpr": 0.375,
+              "fpr": 0.21359223300970873,
+              "ppv": 0.21428571428571427
+            },
+            {
+              "group_value": "MC",
+              "count": 800,
+              "base_rate": 0.12625,
+              "selection_rate": 0.265,
+              "tpr": 0.43564356435643564,
+              "fpr": 0.24034334763948498,
+              "ppv": 0.20754716981132076
+            },
+            {
+              "group_value": "HM",
+              "count": 159,
+              "base_rate": 0.1069182389937107,
+              "selection_rate": 0.25157232704402516,
+              "tpr": 0.4117647058823529,
+              "fpr": 0.2323943661971831,
+              "ppv": 0.175
+            },
+            {
+              "group_value": "MD",
+              "count": 91,
+              "base_rate": 0.13186813186813187,
+              "selection_rate": 0.2967032967032967,
+              "tpr": 0.5,
+              "fpr": 0.26582278481012656,
+              "ppv": 0.2222222222222222
+            },
+            {
+              "group_value": "BC",
+              "count": 120,
+              "base_rate": 0.08333333333333333,
+              "selection_rate": 0.15,
+              "tpr": 0.3,
+              "fpr": 0.13636363636363635,
+              "ppv": 0.16666666666666666
+            }
+          ],
+          "suppressed_group_count": 11,
+          "headline_gaps": {
+            "demographic_parity_difference": 0.1467032967032967,
+            "equalized_odds_difference": 0.2,
+            "ppv_difference": 0.05555555555555555
+          }
+        }
+      },
+      "headline_gap_changes": [
+        {
+          "attribute": "race",
+          "metric": "demographic_parity_difference",
+          "common_group_count": 2,
+          "previous": 0.020833333333333315,
+          "current": 0.023379791418273482,
+          "absolute_change": 0.0025464580849401675
+        },
+        {
+          "attribute": "race",
+          "metric": "equalized_odds_difference",
+          "common_group_count": 2,
+          "previous": 0.025443608324043104,
+          "current": 0.025879954864776317,
+          "absolute_change": 0.00043634654073321233
+        },
+        {
+          "attribute": "race",
+          "metric": "ppv_difference",
+          "common_group_count": 2,
+          "previous": 0.02794069572909255,
+          "current": 0.019342507645259938,
+          "absolute_change": 0.008598188083832614
+        },
+        {
+          "attribute": "gender",
+          "metric": "demographic_parity_difference",
+          "common_group_count": 2,
+          "previous": 0.007848848970344297,
+          "current": 0.007848848970344297,
+          "absolute_change": 0.0
+        },
+        {
+          "attribute": "gender",
+          "metric": "equalized_odds_difference",
+          "common_group_count": 2,
+          "previous": 0.020667726550079535,
+          "current": 0.008896519304269629,
+          "absolute_change": 0.011771207245809906
+        },
+        {
+          "attribute": "gender",
+          "metric": "ppv_difference",
+          "common_group_count": 2,
+          "previous": 0.0034674632460610366,
+          "current": 0.01033210332103321,
+          "absolute_change": 0.0068646400749721725
+        },
+        {
+          "attribute": "age",
+          "metric": "demographic_parity_difference",
+          "common_group_count": 5,
+          "previous": 0.03553691086209812,
+          "current": 0.0385909070386925,
+          "absolute_change": 0.0030539961765943813
+        },
+        {
+          "attribute": "age",
+          "metric": "equalized_odds_difference",
+          "common_group_count": 5,
+          "previous": 0.14,
+          "current": 0.16557734204793023,
+          "absolute_change": 0.025577342047930218
+        },
+        {
+          "attribute": "age",
+          "metric": "ppv_difference",
+          "common_group_count": 5,
+          "previous": 0.05272952853598015,
+          "current": 0.05272952853598015,
+          "absolute_change": 0.0
+        },
+        {
+          "attribute": "payer_code",
+          "metric": "demographic_parity_difference",
+          "common_group_count": 5,
+          "previous": 0.0716523802063517,
+          "current": 0.07063405026745148,
+          "absolute_change": 0.0010183299389002198
+        },
+        {
+          "attribute": "payer_code",
+          "metric": "equalized_odds_difference",
+          "common_group_count": 5,
+          "previous": 0.14285714285714285,
+          "current": 0.125,
+          "absolute_change": 0.01785714285714285
+        },
+        {
+          "attribute": "payer_code",
+          "metric": "ppv_difference",
+          "common_group_count": 5,
+          "previous": 0.037037037037037035,
+          "current": 0.04722222222222222,
+          "absolute_change": 0.010185185185185186
+        }
+      ],
+      "max_gap_change": 0.025577342047930218
+    },
+    {
+      "id": "month_03",
+      "status": "green",
+      "row_count": 2500,
+      "original_row_count": 2500,
+      "age_70_plus_share": 0.4512,
+      "injection": {
+        "younger_retention": 1.0,
+        "targeted_tpr_decrease": 0.0,
+        "true_positives_flipped": 0
+      },
+      "psi": {
+        "score": 0.003214871059254828,
+        "features": {
+          "number_inpatient": 6.489246065704116e-05,
+          "diag_1": 0.012825191492095805,
+          "diag_3": 0.025714127723816368,
+          "discharge_disposition_id": 0.006654537494608974,
+          "diag_2": 0.01281046296054597,
+          "number_emergency": 0.0004971279293070097,
+          "medical_specialty": 0.009037910703984828,
+          "payer_code": 0.00019447078277409356,
+          "diabetesMed": 9.446550550343033e-05,
+          "age": 3.310359421828921e-05
+        }
+      },
+      "max_psi": 0.025714127723816368,
+      "fairness": {
+        "race": {
+          "groups": [
+            {
+              "group_value": "Caucasian",
+              "count": 1874,
+              "base_rate": 0.11632870864461047,
+              "selection_rate": 0.23319103521878334,
+              "tpr": 0.42660550458715596,
+              "fpr": 0.20772946859903382,
+              "ppv": 0.2128146453089245
+            },
+            {
+              "group_value": "AfricanAmerican",
+              "count": 468,
+              "base_rate": 0.1111111111111111,
+              "selection_rate": 0.2564102564102564,
+              "tpr": 0.4423076923076923,
+              "fpr": 0.23317307692307693,
+              "ppv": 0.19166666666666668
+            }
+          ],
+          "suppressed_group_count": 4,
+          "headline_gaps": {
+            "demographic_parity_difference": 0.023219221191473044,
+            "equalized_odds_difference": 0.025443608324043104,
+            "ppv_difference": 0.021147978642257814
+          }
+        },
+        "gender": {
+          "groups": [
+            {
+              "group_value": "Female",
+              "count": 1323,
+              "base_rate": 0.11186696900982615,
+              "selection_rate": 0.23809523809523808,
+              "tpr": 0.43243243243243246,
+              "fpr": 0.21361702127659574,
+              "ppv": 0.20317460317460317
+            },
+            {
+              "group_value": "Male",
+              "count": 1177,
+              "base_rate": 0.11554800339847068,
+              "selection_rate": 0.23024638912489379,
+              "tpr": 0.4117647058823529,
+              "fpr": 0.20653218059558118,
+              "ppv": 0.2066420664206642
+            }
+          ],
+          "suppressed_group_count": 0,
+          "headline_gaps": {
+            "demographic_parity_difference": 0.007848848970344297,
+            "equalized_odds_difference": 0.020667726550079535,
+            "ppv_difference": 0.0034674632460610366
+          }
+        },
+        "age": {
+          "groups": [
+            {
+              "group_value": "[40-50)",
+              "count": 249,
+              "base_rate": 0.10843373493975904,
+              "selection_rate": 0.24899598393574296,
+              "tpr": 0.5185185185185185,
+              "fpr": 0.21621621621621623,
+              "ppv": 0.22580645161290322
+            },
+            {
+              "group_value": "[50-60)",
+              "count": 429,
+              "base_rate": 0.09557109557109557,
+              "selection_rate": 0.21445221445221446,
+              "tpr": 0.4878048780487805,
+              "fpr": 0.18556701030927836,
+              "ppv": 0.21739130434782608
+            },
+            {
+              "group_value": "[70-80)",
+              "count": 650,
+              "base_rate": 0.12153846153846154,
+              "selection_rate": 0.24769230769230768,
+              "tpr": 0.4177215189873418,
+              "fpr": 0.22416812609457093,
+              "ppv": 0.20496894409937888
+            },
+            {
+              "group_value": "[60-70)",
+              "count": 550,
+              "base_rate": 0.12,
+              "selection_rate": 0.22,
+              "tpr": 0.3939393939393939,
+              "fpr": 0.1962809917355372,
+              "ppv": 0.21487603305785125
+            },
+            {
+              "group_value": "[80-90)",
+              "count": 413,
+              "base_rate": 0.12106537530266344,
+              "selection_rate": 0.25181598062953997,
+              "tpr": 0.36,
+              "fpr": 0.2369146005509642,
+              "ppv": 0.17307692307692307
+            }
+          ],
+          "suppressed_group_count": 5,
+          "headline_gaps": {
+            "demographic_parity_difference": 0.03736376617732551,
+            "equalized_odds_difference": 0.1585185185185185,
+            "ppv_difference": 0.05272952853598015
+          }
+        },
+        "payer_code": {
+          "groups": [
+            {
+              "group_value": null,
+              "count": 979,
+              "base_rate": 0.10827374872318693,
+              "selection_rate": 0.2236976506639428,
+              "tpr": 0.4056603773584906,
+              "fpr": 0.2016036655211913,
+              "ppv": 0.1963470319634703
+            },
+            {
+              "group_value": "MC",
+              "count": 804,
+              "base_rate": 0.12935323383084577,
+              "selection_rate": 0.26616915422885573,
+              "tpr": 0.4423076923076923,
+              "fpr": 0.24,
+              "ppv": 0.21495327102803738
+            },
+            {
+              "group_value": "HM",
+              "count": 161,
+              "base_rate": 0.11180124223602485,
+              "selection_rate": 0.2546583850931677,
+              "tpr": 0.4444444444444444,
+              "fpr": 0.23076923076923078,
+              "ppv": 0.1951219512195122
+            },
+            {
+              "group_value": "MD",
+              "count": 90,
+              "base_rate": 0.13333333333333333,
+              "selection_rate": 0.3,
+              "tpr": 0.5,
+              "fpr": 0.2692307692307692,
+              "ppv": 0.2222222222222222
+            },
+            {
+              "group_value": "SP",
+              "count": 118,
+              "base_rate": 0.11864406779661017,
+              "selection_rate": 0.23728813559322035,
+              "tpr": 0.35714285714285715,
+              "fpr": 0.22115384615384615,
+              "ppv": 0.17857142857142858
+            }
+          ],
+          "suppressed_group_count": 12,
+          "headline_gaps": {
+            "demographic_parity_difference": 0.0763023493360572,
+            "equalized_odds_difference": 0.14285714285714285,
+            "ppv_difference": 0.043650793650793634
+          }
+        }
+      },
+      "headline_gap_changes": [
+        {
+          "attribute": "race",
+          "metric": "demographic_parity_difference",
+          "common_group_count": 2,
+          "previous": 0.023379791418273482,
+          "current": 0.023219221191473044,
+          "absolute_change": 0.0001605702268004383
+        },
+        {
+          "attribute": "race",
+          "metric": "equalized_odds_difference",
+          "common_group_count": 2,
+          "previous": 0.025879954864776317,
+          "current": 0.025443608324043104,
+          "absolute_change": 0.00043634654073321233
+        },
+        {
+          "attribute": "race",
+          "metric": "ppv_difference",
+          "common_group_count": 2,
+          "previous": 0.019342507645259938,
+          "current": 0.021147978642257814,
+          "absolute_change": 0.0018054709969978766
+        },
+        {
+          "attribute": "gender",
+          "metric": "demographic_parity_difference",
+          "common_group_count": 2,
+          "previous": 0.007848848970344297,
+          "current": 0.007848848970344297,
+          "absolute_change": 0.0
+        },
+        {
+          "attribute": "gender",
+          "metric": "equalized_odds_difference",
+          "common_group_count": 2,
+          "previous": 0.008896519304269629,
+          "current": 0.020667726550079535,
+          "absolute_change": 0.011771207245809906
+        },
+        {
+          "attribute": "gender",
+          "metric": "ppv_difference",
+          "common_group_count": 2,
+          "previous": 0.01033210332103321,
+          "current": 0.0034674632460610366,
+          "absolute_change": 0.0068646400749721725
+        },
+        {
+          "attribute": "age",
+          "metric": "demographic_parity_difference",
+          "common_group_count": 5,
+          "previous": 0.0385909070386925,
+          "current": 0.03736376617732551,
+          "absolute_change": 0.0012271408613669932
+        },
+        {
+          "attribute": "age",
+          "metric": "equalized_odds_difference",
+          "common_group_count": 5,
+          "previous": 0.16557734204793023,
+          "current": 0.1585185185185185,
+          "absolute_change": 0.0070588235294117285
+        },
+        {
+          "attribute": "age",
+          "metric": "ppv_difference",
+          "common_group_count": 5,
+          "previous": 0.05272952853598015,
+          "current": 0.05272952853598015,
+          "absolute_change": 0.0
+        },
+        {
+          "attribute": "payer_code",
+          "metric": "demographic_parity_difference",
+          "common_group_count": 5,
+          "previous": 0.07063405026745148,
+          "current": 0.0763023493360572,
+          "absolute_change": 0.00566829906860572
+        },
+        {
+          "attribute": "payer_code",
+          "metric": "equalized_odds_difference",
+          "common_group_count": 5,
+          "previous": 0.125,
+          "current": 0.14285714285714285,
+          "absolute_change": 0.01785714285714285
+        },
+        {
+          "attribute": "payer_code",
+          "metric": "ppv_difference",
+          "common_group_count": 5,
+          "previous": 0.04722222222222222,
+          "current": 0.043650793650793634,
+          "absolute_change": 0.0035714285714285865
+        }
+      ],
+      "max_gap_change": 0.01785714285714285
+    },
+    {
+      "id": "month_04",
+      "status": "amber",
+      "row_count": 2295,
+      "original_row_count": 2500,
+      "age_70_plus_share": 0.49193899782135075,
+      "injection": {
+        "younger_retention": 0.85,
+        "targeted_tpr_decrease": 0.1,
+        "true_positives_flipped": 5
+      },
+      "psi": {
+        "score": 0.0017272755114650935,
+        "features": {
+          "number_inpatient": 0.0005961324779039435,
+          "diag_1": 0.01847692921799805,
+          "diag_3": 0.014456666240634054,
+          "discharge_disposition_id": 0.000668763588058126,
+          "diag_2": 0.021751269887346956,
+          "number_emergency": 0.00046023200854115317,
+          "medical_specialty": 0.009082829880439701,
+          "payer_code": 0.0012914761821144957,
+          "diabetesMed": 0.0014943994943197982,
+          "age": 0.006949154088997973
+        }
+      },
+      "max_psi": 0.021751269887346956,
+      "fairness": {
+        "race": {
+          "groups": [
+            {
+              "group_value": "AfricanAmerican",
+              "count": 419,
+              "base_rate": 0.10978520286396182,
+              "selection_rate": 0.24821002386634844,
+              "tpr": 0.32608695652173914,
+              "fpr": 0.2386058981233244,
+              "ppv": 0.14423076923076922
+            },
+            {
+              "group_value": "Caucasian",
+              "count": 1733,
+              "base_rate": 0.11598384304673975,
+              "selection_rate": 0.23427582227351415,
+              "tpr": 0.417910447761194,
+              "fpr": 0.21018276762402088,
+              "ppv": 0.20689655172413793
+            }
+          ],
+          "suppressed_group_count": 4,
+          "headline_gaps": {
+            "demographic_parity_difference": 0.013934201592834289,
+            "equalized_odds_difference": 0.09182349123945488,
+            "ppv_difference": 0.06266578249336871
+          }
+        },
+        "gender": {
+          "groups": [
+            {
+              "group_value": "Female",
+              "count": 1205,
+              "base_rate": 0.10954356846473029,
+              "selection_rate": 0.23900414937759337,
+              "tpr": 0.4166666666666667,
+              "fpr": 0.21714818266542404,
+              "ppv": 0.1909722222222222
+            },
+            {
+              "group_value": "Male",
+              "count": 1090,
+              "base_rate": 0.11834862385321102,
+              "selection_rate": 0.22752293577981653,
+              "tpr": 0.3798449612403101,
+              "fpr": 0.20707596253902186,
+              "ppv": 0.1975806451612903
+            }
+          ],
+          "suppressed_group_count": 0,
+          "headline_gaps": {
+            "demographic_parity_difference": 0.011481213597776846,
+            "equalized_odds_difference": 0.0368217054263566,
+            "ppv_difference": 0.006608422939068104
+          }
+        },
+        "age": {
+          "groups": [
+            {
+              "group_value": "[70-80)",
+              "count": 651,
+              "base_rate": 0.12135176651305683,
+              "selection_rate": 0.24270353302611367,
+              "tpr": 0.3670886075949367,
+              "fpr": 0.22552447552447552,
+              "ppv": 0.18354430379746836
+            },
+            {
+              "group_value": "[60-70)",
+              "count": 466,
+              "base_rate": 0.11587982832618025,
+              "selection_rate": 0.21888412017167383,
+              "tpr": 0.3888888888888889,
+              "fpr": 0.1966019417475728,
+              "ppv": 0.20588235294117646
+            },
+            {
+              "group_value": "[40-50)",
+              "count": 212,
+              "base_rate": 0.10377358490566038,
+              "selection_rate": 0.25,
+              "tpr": 0.5,
+              "fpr": 0.22105263157894736,
+              "ppv": 0.20754716981132076
+            },
+            {
+              "group_value": "[50-60)",
+              "count": 365,
+              "base_rate": 0.10136986301369863,
+              "selection_rate": 0.2054794520547945,
+              "tpr": 0.43243243243243246,
+              "fpr": 0.1798780487804878,
+              "ppv": 0.21333333333333335
+            },
+            {
+              "group_value": "[80-90)",
+              "count": 413,
+              "base_rate": 0.12106537530266344,
+              "selection_rate": 0.25181598062953997,
+              "tpr": 0.36,
+              "fpr": 0.2369146005509642,
+              "ppv": 0.17307692307692307
+            }
+          ],
+          "suppressed_group_count": 5,
+          "headline_gaps": {
+            "demographic_parity_difference": 0.04633652857474546,
+            "equalized_odds_difference": 0.14,
+            "ppv_difference": 0.040256410256410274
+          }
+        },
+        "payer_code": {
+          "groups": [
+            {
+              "group_value": null,
+              "count": 905,
+              "base_rate": 0.11049723756906077,
+              "selection_rate": 0.225414364640884,
+              "tpr": 0.37,
+              "fpr": 0.20745341614906831,
+              "ppv": 0.18137254901960784
+            },
+            {
+              "group_value": "MC",
+              "count": 758,
+              "base_rate": 0.1266490765171504,
+              "selection_rate": 0.2612137203166227,
+              "tpr": 0.4270833333333333,
+              "fpr": 0.23716012084592145,
+              "ppv": 0.20707070707070707
+            },
+            {
+              "group_value": "HM",
+              "count": 148,
+              "base_rate": 0.11486486486486487,
+              "selection_rate": 0.2635135135135135,
+              "tpr": 0.4117647058823529,
+              "fpr": 0.24427480916030533,
+              "ppv": 0.1794871794871795
+            },
+            {
+              "group_value": "MD",
+              "count": 76,
+              "base_rate": 0.15789473684210525,
+              "selection_rate": 0.3026315789473684,
+              "tpr": 0.5,
+              "fpr": 0.265625,
+              "ppv": 0.2608695652173913
+            },
+            {
+              "group_value": "SP",
+              "count": 107,
+              "base_rate": 0.12149532710280374,
+              "selection_rate": 0.2523364485981308,
+              "tpr": 0.46153846153846156,
+              "fpr": 0.22340425531914893,
+              "ppv": 0.2222222222222222
+            }
+          ],
+          "suppressed_group_count": 12,
+          "headline_gaps": {
+            "demographic_parity_difference": 0.07721721430648443,
+            "equalized_odds_difference": 0.13,
+            "ppv_difference": 0.08138238573021181
+          }
+        }
+      },
+      "headline_gap_changes": [
+        {
+          "attribute": "race",
+          "metric": "demographic_parity_difference",
+          "common_group_count": 2,
+          "previous": 0.023219221191473044,
+          "current": 0.013934201592834289,
+          "absolute_change": 0.009285019598638755
+        },
+        {
+          "attribute": "race",
+          "metric": "equalized_odds_difference",
+          "common_group_count": 2,
+          "previous": 0.025443608324043104,
+          "current": 0.09182349123945488,
+          "absolute_change": 0.06637988291541178
+        },
+        {
+          "attribute": "race",
+          "metric": "ppv_difference",
+          "common_group_count": 2,
+          "previous": 0.021147978642257814,
+          "current": 0.06266578249336871,
+          "absolute_change": 0.041517803851110896
+        },
+        {
+          "attribute": "gender",
+          "metric": "demographic_parity_difference",
+          "common_group_count": 2,
+          "previous": 0.007848848970344297,
+          "current": 0.011481213597776846,
+          "absolute_change": 0.0036323646274325494
+        },
+        {
+          "attribute": "gender",
+          "metric": "equalized_odds_difference",
+          "common_group_count": 2,
+          "previous": 0.020667726550079535,
+          "current": 0.0368217054263566,
+          "absolute_change": 0.016153978876277064
+        },
+        {
+          "attribute": "gender",
+          "metric": "ppv_difference",
+          "common_group_count": 2,
+          "previous": 0.0034674632460610366,
+          "current": 0.006608422939068104,
+          "absolute_change": 0.003140959693007067
+        },
+        {
+          "attribute": "age",
+          "metric": "demographic_parity_difference",
+          "common_group_count": 5,
+          "previous": 0.03736376617732551,
+          "current": 0.04633652857474546,
+          "absolute_change": 0.008972762397419953
+        },
+        {
+          "attribute": "age",
+          "metric": "equalized_odds_difference",
+          "common_group_count": 5,
+          "previous": 0.1585185185185185,
+          "current": 0.14,
+          "absolute_change": 0.01851851851851849
+        },
+        {
+          "attribute": "age",
+          "metric": "ppv_difference",
+          "common_group_count": 5,
+          "previous": 0.05272952853598015,
+          "current": 0.040256410256410274,
+          "absolute_change": 0.012473118279569873
+        },
+        {
+          "attribute": "payer_code",
+          "metric": "demographic_parity_difference",
+          "common_group_count": 5,
+          "previous": 0.0763023493360572,
+          "current": 0.07721721430648443,
+          "absolute_change": 0.000914864970427226
+        },
+        {
+          "attribute": "payer_code",
+          "metric": "equalized_odds_difference",
+          "common_group_count": 5,
+          "previous": 0.14285714285714285,
+          "current": 0.13,
+          "absolute_change": 0.012857142857142845
+        },
+        {
+          "attribute": "payer_code",
+          "metric": "ppv_difference",
+          "common_group_count": 5,
+          "previous": 0.043650793650793634,
+          "current": 0.08138238573021181,
+          "absolute_change": 0.037731592079418175
+        }
+      ],
+      "max_gap_change": 0.06637988291541178
+    },
+    {
+      "id": "month_05",
+      "status": "red",
+      "row_count": 1743,
+      "original_row_count": 2499,
+      "age_70_plus_share": 0.6448651749856569,
+      "injection": {
+        "younger_retention": 0.45,
+        "targeted_tpr_decrease": 0.26,
+        "true_positives_flipped": 8
+      },
+      "psi": {
+        "score": 0.016726257949462413,
+        "features": {
+          "number_inpatient": 0.000831185177722611,
+          "diag_1": 0.02777378478617469,
+          "diag_3": 0.021066133035458602,
+          "discharge_disposition_id": 0.016778949123409857,
+          "diag_2": 0.03853749091541552,
+          "number_emergency": 8.180885631137546e-05,
+          "medical_specialty": 0.0052782146158347094,
+          "payer_code": 0.03234120537708495,
+          "diabetesMed": 0.0038018538742552533,
+          "age": 0.1550827251089871
+        }
+      },
+      "max_psi": 0.1550827251089871,
+      "fairness": {
+        "race": {
+          "groups": [
+            {
+              "group_value": "Caucasian",
+              "count": 1351,
+              "base_rate": 0.11769059955588453,
+              "selection_rate": 0.23908216136195412,
+              "tpr": 0.42138364779874216,
+              "fpr": 0.21476510067114093,
+              "ppv": 0.20743034055727555
+            },
+            {
+              "group_value": "AfricanAmerican",
+              "count": 287,
+              "base_rate": 0.11149825783972125,
+              "selection_rate": 0.23693379790940766,
+              "tpr": 0.125,
+              "fpr": 0.25098039215686274,
+              "ppv": 0.058823529411764705
+            }
+          ],
+          "suppressed_group_count": 4,
+          "headline_gaps": {
+            "demographic_parity_difference": 0.002148363452546459,
+            "equalized_odds_difference": 0.29638364779874216,
+            "ppv_difference": 0.14860681114551083
+          }
+        },
+        "gender": {
+          "groups": [
+            {
+              "group_value": "Female",
+              "count": 913,
+              "base_rate": 0.11281489594742607,
+              "selection_rate": 0.24315443592552027,
+              "tpr": 0.3883495145631068,
+              "fpr": 0.22469135802469137,
+              "ppv": 0.18018018018018017
+            },
+            {
+              "group_value": "Male",
+              "count": 830,
+              "base_rate": 0.11566265060240964,
+              "selection_rate": 0.2253012048192771,
+              "tpr": 0.3333333333333333,
+              "fpr": 0.2111716621253406,
+              "ppv": 0.1711229946524064
+            }
+          ],
+          "suppressed_group_count": 0,
+          "headline_gaps": {
+            "demographic_parity_difference": 0.017853231106243178,
+            "equalized_odds_difference": 0.055016181229773475,
+            "ppv_difference": 0.009057185527773765
+          }
+        },
+        "age": {
+          "groups": [
+            {
+              "group_value": "[80-90)",
+              "count": 414,
+              "base_rate": 0.12318840579710146,
+              "selection_rate": 0.2463768115942029,
+              "tpr": 0.3137254901960784,
+              "fpr": 0.2369146005509642,
+              "ppv": 0.1568627450980392
+            },
+            {
+              "group_value": "[70-80)",
+              "count": 647,
+              "base_rate": 0.11901081916537867,
+              "selection_rate": 0.23956723338485317,
+              "tpr": 0.35064935064935066,
+              "fpr": 0.22456140350877193,
+              "ppv": 0.17419354838709677
+            },
+            {
+              "group_value": "[60-70)",
+              "count": 248,
+              "base_rate": 0.12096774193548387,
+              "selection_rate": 0.2217741935483871,
+              "tpr": 0.4,
+              "fpr": 0.19724770642201836,
+              "ppv": 0.21818181818181817
+            },
+            {
+              "group_value": "[50-60)",
+              "count": 193,
+              "base_rate": 0.08808290155440414,
+              "selection_rate": 0.20725388601036268,
+              "tpr": 0.4117647058823529,
+              "fpr": 0.1875,
+              "ppv": 0.175
+            },
+            {
+              "group_value": "[40-50)",
+              "count": 112,
+              "base_rate": 0.10714285714285714,
+              "selection_rate": 0.23214285714285715,
+              "tpr": 0.3333333333333333,
+              "fpr": 0.22,
+              "ppv": 0.15384615384615385
+            }
+          ],
+          "suppressed_group_count": 5,
+          "headline_gaps": {
+            "demographic_parity_difference": 0.03912292558384023,
+            "equalized_odds_difference": 0.0980392156862745,
+            "ppv_difference": 0.06433566433566432
+          }
+        },
+        "payer_code": {
+          "groups": [
+            {
+              "group_value": null,
+              "count": 668,
+              "base_rate": 0.11826347305389222,
+              "selection_rate": 0.22604790419161677,
+              "tpr": 0.379746835443038,
+              "fpr": 0.20543293718166383,
+              "ppv": 0.1986754966887417
+            },
+            {
+              "group_value": "MC",
+              "count": 677,
+              "base_rate": 0.11964549483013294,
+              "selection_rate": 0.25406203840472674,
+              "tpr": 0.37037037037037035,
+              "fpr": 0.23825503355704697,
+              "ppv": 0.1744186046511628
+            },
+            {
+              "group_value": "SP",
+              "count": 80,
+              "base_rate": 0.125,
+              "selection_rate": 0.2625,
+              "tpr": 0.5,
+              "fpr": 0.22857142857142856,
+              "ppv": 0.23809523809523808
+            }
+          ],
+          "suppressed_group_count": 14,
+          "headline_gaps": {
+            "demographic_parity_difference": 0.03645209580838324,
+            "equalized_odds_difference": 0.12962962962962965,
+            "ppv_difference": 0.06367663344407529
+          }
+        }
+      },
+      "headline_gap_changes": [
+        {
+          "attribute": "race",
+          "metric": "demographic_parity_difference",
+          "common_group_count": 2,
+          "previous": 0.013934201592834289,
+          "current": 0.002148363452546459,
+          "absolute_change": 0.01178583814028783
+        },
+        {
+          "attribute": "race",
+          "metric": "equalized_odds_difference",
+          "common_group_count": 2,
+          "previous": 0.09182349123945488,
+          "current": 0.29638364779874216,
+          "absolute_change": 0.20456015655928728
+        },
+        {
+          "attribute": "race",
+          "metric": "ppv_difference",
+          "common_group_count": 2,
+          "previous": 0.06266578249336871,
+          "current": 0.14860681114551083,
+          "absolute_change": 0.08594102865214212
+        },
+        {
+          "attribute": "gender",
+          "metric": "demographic_parity_difference",
+          "common_group_count": 2,
+          "previous": 0.011481213597776846,
+          "current": 0.017853231106243178,
+          "absolute_change": 0.006372017508466332
+        },
+        {
+          "attribute": "gender",
+          "metric": "equalized_odds_difference",
+          "common_group_count": 2,
+          "previous": 0.0368217054263566,
+          "current": 0.055016181229773475,
+          "absolute_change": 0.018194475803416876
+        },
+        {
+          "attribute": "gender",
+          "metric": "ppv_difference",
+          "common_group_count": 2,
+          "previous": 0.006608422939068104,
+          "current": 0.009057185527773765,
+          "absolute_change": 0.0024487625887056608
+        },
+        {
+          "attribute": "age",
+          "metric": "demographic_parity_difference",
+          "common_group_count": 5,
+          "previous": 0.04633652857474546,
+          "current": 0.03912292558384023,
+          "absolute_change": 0.007213602990905232
+        },
+        {
+          "attribute": "age",
+          "metric": "equalized_odds_difference",
+          "common_group_count": 5,
+          "previous": 0.14,
+          "current": 0.0980392156862745,
+          "absolute_change": 0.04196078431372552
+        },
+        {
+          "attribute": "age",
+          "metric": "ppv_difference",
+          "common_group_count": 5,
+          "previous": 0.040256410256410274,
+          "current": 0.06433566433566432,
+          "absolute_change": 0.024079254079254042
+        },
+        {
+          "attribute": "payer_code",
+          "metric": "demographic_parity_difference",
+          "common_group_count": 3,
+          "previous": 0.03579935567573872,
+          "current": 0.03645209580838324,
+          "absolute_change": 0.0006527401326445192
+        },
+        {
+          "attribute": "payer_code",
+          "metric": "equalized_odds_difference",
+          "common_group_count": 3,
+          "previous": 0.09153846153846157,
+          "current": 0.12962962962962965,
+          "absolute_change": 0.03809116809116808
+        },
+        {
+          "attribute": "payer_code",
+          "metric": "ppv_difference",
+          "common_group_count": 3,
+          "previous": 0.04084967320261437,
+          "current": 0.06367663344407529,
+          "absolute_change": 0.022826960241460914
+        }
+      ],
+      "max_gap_change": 0.20456015655928728
+    },
+    {
+      "id": "month_06",
+      "status": "red",
+      "row_count": 1512,
+      "original_row_count": 2499,
+      "age_70_plus_share": 0.746031746031746,
+      "injection": {
+        "younger_retention": 0.28,
+        "targeted_tpr_decrease": 0.34,
+        "true_positives_flipped": 10
+      },
+      "psi": {
+        "score": 0.010346797644146059,
+        "features": {
+          "number_inpatient": 0.0007991205570547378,
+          "diag_1": 0.05485881572495527,
+          "diag_3": 0.023205018969925356,
+          "discharge_disposition_id": 0.022196283877028426,
+          "diag_2": 0.0340274043981635,
+          "number_emergency": 0.0008119455179863504,
+          "medical_specialty": 0.006545158473973071,
+          "payer_code": 0.053476682966232515,
+          "diabetesMed": 0.0017655561255922217,
+          "age": 0.3774541551059682
+        }
+      },
+      "max_psi": 0.3774541551059682,
+      "fairness": {
+        "race": {
+          "groups": [
+            {
+              "group_value": "Caucasian",
+              "count": 1191,
+              "base_rate": 0.11838790931989925,
+              "selection_rate": 0.24265323257766583,
+              "tpr": 0.40425531914893614,
+              "fpr": 0.22095238095238096,
+              "ppv": 0.1972318339100346
+            },
+            {
+              "group_value": "AfricanAmerican",
+              "count": 232,
+              "base_rate": 0.1206896551724138,
+              "selection_rate": 0.21551724137931033,
+              "tpr": 0.03571428571428571,
+              "fpr": 0.24019607843137256,
+              "ppv": 0.02
+            }
+          ],
+          "suppressed_group_count": 4,
+          "headline_gaps": {
+            "demographic_parity_difference": 0.027135991198355497,
+            "equalized_odds_difference": 0.36854103343465044,
+            "ppv_difference": 0.1772318339100346
+          }
+        },
+        "gender": {
+          "groups": [
+            {
+              "group_value": "Female",
+              "count": 831,
+              "base_rate": 0.11913357400722022,
+              "selection_rate": 0.24187725631768953,
+              "tpr": 0.35353535353535354,
+              "fpr": 0.226775956284153,
+              "ppv": 0.17412935323383086
+            },
+            {
+              "group_value": "Male",
+              "count": 680,
+              "base_rate": 0.1161764705882353,
+              "selection_rate": 0.22647058823529412,
+              "tpr": 0.31645569620253167,
+              "fpr": 0.2146422628951747,
+              "ppv": 0.16233766233766234
+            }
+          ],
+          "suppressed_group_count": 1,
+          "headline_gaps": {
+            "demographic_parity_difference": 0.015406668082395408,
+            "equalized_odds_difference": 0.03707965733282187,
+            "ppv_difference": 0.011791690896168522
+          }
+        },
+        "age": {
+          "groups": [
+            {
+              "group_value": "[70-80)",
+              "count": 649,
+              "base_rate": 0.12326656394453005,
+              "selection_rate": 0.24036979969183359,
+              "tpr": 0.3375,
+              "fpr": 0.22671353251318102,
+              "ppv": 0.17307692307692307
+            },
+            {
+              "group_value": "[50-60)",
+              "count": 120,
+              "base_rate": 0.1,
+              "selection_rate": 0.225,
+              "tpr": 0.3333333333333333,
+              "fpr": 0.21296296296296297,
+              "ppv": 0.14814814814814814
+            },
+            {
+              "group_value": "[80-90)",
+              "count": 414,
+              "base_rate": 0.12077294685990338,
+              "selection_rate": 0.24879227053140096,
+              "tpr": 0.34,
+              "fpr": 0.23626373626373626,
+              "ppv": 0.1650485436893204
+            },
+            {
+              "group_value": "[60-70)",
+              "count": 154,
+              "base_rate": 0.11688311688311688,
+              "selection_rate": 0.19480519480519481,
+              "tpr": 0.2777777777777778,
+              "fpr": 0.18382352941176472,
+              "ppv": 0.16666666666666666
+            }
+          ],
+          "suppressed_group_count": 6,
+          "headline_gaps": {
+            "demographic_parity_difference": 0.053987075726206146,
+            "equalized_odds_difference": 0.062222222222222234,
+            "ppv_difference": 0.024928774928774933
+          }
+        },
+        "payer_code": {
+          "groups": [
+            {
+              "group_value": null,
+              "count": 566,
+              "base_rate": 0.11307420494699646,
+              "selection_rate": 0.22438162544169613,
+              "tpr": 0.3125,
+              "fpr": 0.21314741035856574,
+              "ppv": 0.15748031496062992
+            },
+            {
+              "group_value": "MC",
+              "count": 625,
+              "base_rate": 0.1232,
+              "selection_rate": 0.2592,
+              "tpr": 0.33766233766233766,
+              "fpr": 0.24817518248175183,
+              "ppv": 0.16049382716049382
+            }
+          ],
+          "suppressed_group_count": 13,
+          "headline_gaps": {
+            "demographic_parity_difference": 0.03481837455830386,
+            "equalized_odds_difference": 0.035027772123186085,
+            "ppv_difference": 0.003013512199863899
+          }
+        }
+      },
+      "headline_gap_changes": [
+        {
+          "attribute": "race",
+          "metric": "demographic_parity_difference",
+          "common_group_count": 2,
+          "previous": 0.002148363452546459,
+          "current": 0.027135991198355497,
+          "absolute_change": 0.024987627745809038
+        },
+        {
+          "attribute": "race",
+          "metric": "equalized_odds_difference",
+          "common_group_count": 2,
+          "previous": 0.29638364779874216,
+          "current": 0.36854103343465044,
+          "absolute_change": 0.07215738563590829
+        },
+        {
+          "attribute": "race",
+          "metric": "ppv_difference",
+          "common_group_count": 2,
+          "previous": 0.14860681114551083,
+          "current": 0.1772318339100346,
+          "absolute_change": 0.028625022764523778
+        },
+        {
+          "attribute": "gender",
+          "metric": "demographic_parity_difference",
+          "common_group_count": 2,
+          "previous": 0.017853231106243178,
+          "current": 0.015406668082395408,
+          "absolute_change": 0.00244656302384777
+        },
+        {
+          "attribute": "gender",
+          "metric": "equalized_odds_difference",
+          "common_group_count": 2,
+          "previous": 0.055016181229773475,
+          "current": 0.03707965733282187,
+          "absolute_change": 0.017936523896951606
+        },
+        {
+          "attribute": "gender",
+          "metric": "ppv_difference",
+          "common_group_count": 2,
+          "previous": 0.009057185527773765,
+          "current": 0.011791690896168522,
+          "absolute_change": 0.0027345053683947573
+        },
+        {
+          "attribute": "age",
+          "metric": "demographic_parity_difference",
+          "common_group_count": 4,
+          "previous": 0.03912292558384023,
+          "current": 0.053987075726206146,
+          "absolute_change": 0.014864150142365917
+        },
+        {
+          "attribute": "age",
+          "metric": "equalized_odds_difference",
+          "common_group_count": 4,
+          "previous": 0.0980392156862745,
+          "current": 0.062222222222222234,
+          "absolute_change": 0.03581699346405226
+        },
+        {
+          "attribute": "age",
+          "metric": "ppv_difference",
+          "common_group_count": 4,
+          "previous": 0.06131907308377896,
+          "current": 0.024928774928774933,
+          "absolute_change": 0.036390298155004025
+        },
+        {
+          "attribute": "payer_code",
+          "metric": "demographic_parity_difference",
+          "common_group_count": 2,
+          "previous": 0.02801413421310997,
+          "current": 0.03481837455830386,
+          "absolute_change": 0.00680424034519389
+        },
+        {
+          "attribute": "payer_code",
+          "metric": "equalized_odds_difference",
+          "common_group_count": 2,
+          "previous": 0.032822096375383136,
+          "current": 0.035027772123186085,
+          "absolute_change": 0.0022056757478029487
+        },
+        {
+          "attribute": "payer_code",
+          "metric": "ppv_difference",
+          "common_group_count": 2,
+          "previous": 0.024256892037578914,
+          "current": 0.003013512199863899,
+          "absolute_change": 0.021243379837715015
+        }
+      ],
+      "max_gap_change": 0.07215738563590829
+    }
+  ]
+}

@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from time import perf_counter
 
 import numpy as np
 import pandas as pd
@@ -114,6 +115,8 @@ class AuditToolSession:
         suppression_policy: SuppressionPolicy | None = None,
         severity_policy: SeverityPolicy | None = None,
         backends: ToolBackends | None = None,
+        *,
+        tool_events: list[dict] | None = None,
     ):
         self._df = df.copy(deep=True)
         self._mapping = mapping.model_copy(deep=True)
@@ -131,6 +134,7 @@ class AuditToolSession:
         self._significance = {}
         self._bootstrap = {}
         self._validated_findings = None
+        self._tool_events = tool_events
 
     def definitions(self) -> list[ToolDefinition]:
         """Export provider-neutral JSON Schemas; provider translation is separate."""
@@ -145,6 +149,22 @@ class AuditToolSession:
         ) for name, (input_model, output_model, description) in TOOL_SPECS.items()]
 
     def invoke(self, name: str, arguments: dict):
+        if self._tool_events is None:
+            return self._invoke_tool(name, arguments)
+        start = perf_counter()
+        failed = True
+        try:
+            result = self._invoke_tool(name, arguments)
+            failed = False
+            return result
+        finally:
+            self._tool_events.append({
+                "name": name if name in TOOL_SPECS else "unknown",
+                "latency_ms": (perf_counter() - start) * 1000,
+                "failed": failed,
+            })
+
+    def _invoke_tool(self, name: str, arguments: dict):
         if name not in TOOL_SPECS:
             raise ToolExecutionError(f"Unknown audit tool: {name}")
         input_model, output_model, _ = TOOL_SPECS[name]

@@ -12,9 +12,15 @@ from streamlit.testing.v1 import AppTest
 from app import app as web
 from app.agent import AuditAgent
 from app.llm_config import LLMConfig
+from app.tools import AuditToolSession, ToolExecutionError
 from evals.offline_provider import OfflineProvider
 
 ENTRY = Path(__file__).resolve().parents[1] / "streamlit_app.py"
+
+
+@pytest.fixture(autouse=True)
+def disable_external_tracking(monkeypatch):
+    monkeypatch.delenv("MLFLOW_TRACKING_URI", raising=False)
 
 
 @pytest.fixture
@@ -169,3 +175,55 @@ def test_connection_failure_still_produces_labeled_results_and_pdf(monkeypatch, 
     assert all(gap.confidence_interval for gap in findings.attributes[0].fairness_findings)
     assert "Local statistical audit" in PdfReader(BytesIO(pdf)).pages[0].extract_text()
     assert "Local statistical audit" in html
+
+
+def test_tracking_records_one_aggregate_upload_on_rerun(monkeypatch, offline_audit):
+    records = []
+    monkeypatch.setenv("MLFLOW_TRACKING_URI", "sqlite:///test.db")
+    monkeypatch.setattr(web.WebAuditRun, "log", lambda record, uri: records.append(record))
+    app = AppTest.from_file(str(ENTRY), default_timeout=60).run()
+    app.checkbox[0].check().run()
+    rows = ("0,0,A\n1,1,A\n0,1,B\n1,0,B\n" * 30 + "1,1,ExcludedCategory\n").encode()
+    app.file_uploader[0].upload("audit.csv", b"outcome,prediction,gender\n" + rows).run()
+    app.button[0].click().run()
+    app.run()
+
+    assert not app.exception and not app.error
+    record, = records
+    assert record.source == "upload" and record.mode == "agent"
+    assert record.mapping.groups == ["gender"]
+    assert record.fingerprint.row_count == 121
+    aggregate = record._aggregate()
+    attribute, = aggregate["attributes"]
+    assert attribute["suppressed_group_count"] == 1
+    assert "suppressed_groups" not in attribute
+    assert len(attribute["statistical_tests"]) == 4
+    assert len(attribute["fairness_findings"]) == 3
+    trace = record._trace(record._metrics())
+    assert trace["metrics"]["validator_passed"] == 1
+    assert trace["agent"]["turns"]
+    assert all(set(event) == {"name", "latency_ms", "failed"} for event in trace["tools"])
+    assert "ExcludedCategory" not in repr((trace, aggregate))
+    browser_pdf = app.session_state["uploaded_audit_result"][2][1]
+    assert any("ExcludedCategory" in page.extract_text() for page in PdfReader(BytesIO(browser_pdf)).pages)
+    assert all("ExcludedCategory" not in page.extract_text() for page in PdfReader(BytesIO(record.pdf)).pages)
+
+
+def test_tracking_records_a_failed_local_tool(monkeypatch):
+    records = []
+    monkeypatch.setenv("MLFLOW_TRACKING_URI", "sqlite:///test.db")
+    monkeypatch.setenv("HEALTHEQUITY_LOCAL_ONLY", "1")
+    monkeypatch.setattr(web.WebAuditRun, "log", lambda record, uri: records.append(record))
+
+    def fail_tool(self, request):
+        raise ToolExecutionError("Internal tool failure")
+
+    monkeypatch.setattr(AuditToolSession, "_tool_compute_fairness_metrics", fail_tool)
+    app = AppTest.from_string("from app.app import show_demo\nshow_demo()").run()
+    app.button[0].click().run()
+    assert not app.exception and app.error
+    record, = records
+    assert record.source == "demo" and record.findings is None
+    assert record._metrics()["tool_failures"] == 1
+    assert record.tools[0]["name"] == "compute_fairness_metrics"
+    assert "Internal tool failure" not in repr(record.tools)

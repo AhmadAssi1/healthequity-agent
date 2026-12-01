@@ -3,10 +3,10 @@
 import csv
 import hashlib
 import json
+import logging
 import os
 from io import StringIO
 from pathlib import Path
-from uuid import uuid4
 
 import streamlit as st
 from openai import APIConnectionError, APIStatusError, APITimeoutError, OpenAIError
@@ -14,6 +14,7 @@ from pydantic import ValidationError
 
 from app.agent import AuditAgent
 from app.agent_errors import AgentRunError
+from app.audit_tracking import WebAuditRun
 from app.data import load_data
 from app.demo_model import (
     DEMO_MODEL_NAME,
@@ -23,10 +24,12 @@ from app.demo_model import (
 )
 from app.llm_config import load_llm_config
 from app.local_audit import LOCAL_AUDIT_LABEL, run_local_audit
+from app.monitoring import show_monitoring
 from app.openai_provider import OpenAIProvider
 from app.reporting import METHODOLOGY, METRIC_NAMES, SEVERITY, render_web_report
 from app.schemas import ColumnMapping
 from app.tools import AuditToolSession
+from app.validation import create_dataset_fingerprint
 
 DEMO_SAMPLE = Path(__file__).resolve().parents[1] / "data/samples/diabetes_audit_sample.csv"
 DEMO_GROUPS = ("race", "gender", "age", "payer_code")
@@ -57,7 +60,7 @@ def select_columns(columns, *, file_key):
     return mapping
 
 
-def run_audit(frame, mapping, *, metadata=None, local_only=False, demo_features=None):
+def run_audit(frame, mapping, *, metadata=None, local_only=False, demo_features=None, source="upload"):
     """Run the existing audit agent and prepare the validated draft PDF."""
     status = st.status("Validating data and column assignments…", expanded=True)
     demo_training_rows = None
@@ -78,8 +81,10 @@ def run_audit(frame, mapping, *, metadata=None, local_only=False, demo_features=
         metadata = {"row_count": len(frame), "model_name": DEMO_MODEL_NAME,
                     "decision_threshold": DEMO_THRESHOLD}
         status.write(describe_demo_model(demo_training_rows, len(frame)))
+    tracking_uri = os.getenv("MLFLOW_TRACKING_URI")
+    tool_events = []
     try:
-        session = AuditToolSession(frame, mapping)
+        session = AuditToolSession(frame, mapping, tool_events=tool_events if tracking_uri else None)
     except ValidationError:
         status.update(label="Dataset validation failed", state="error")
         st.error("The dataset or column assignments do not meet the audit requirements.")
@@ -90,9 +95,25 @@ def run_audit(frame, mapping, *, metadata=None, local_only=False, demo_features=
         st.text(str(error))
         return None
 
+    audit = WebAuditRun(
+        source, create_dataset_fingerprint(frame), mapping, (metadata or {}).get("model_run_id"), tools=tool_events,
+    )
+    try:
+        return _run_validated_audit(session, audit, status, local_only, metadata, demo_training_rows, tracking_uri)
+    finally:
+        if tracking_uri:
+            try:
+                audit.log(tracking_uri)
+            except Exception as error:  # noqa: BLE001 - tracking cannot invalidate the audit.
+                logging.getLogger(__name__).warning("MLflow audit export failed (%s)", type(error).__name__)
+                st.warning("Could not save this audit to MLflow.")
+
+
+def _run_validated_audit(session, audit, status, local_only, metadata, demo_training_rows, tracking_uri):
     status.write("Data and column assignments validated.")
     connection_failure = None
     if not local_only:
+        audit.mode = "agent"
         status.update(label="Running the fairness audit…")
         try:
             config = load_llm_config()
@@ -107,6 +128,7 @@ def run_audit(frame, mapping, *, metadata=None, local_only=False, demo_features=
         except APIConnectionError:
             connection_failure = "A network connection to OpenAI could not be established."
         except AgentRunError as error:
+            audit.agent = error.trace
             cause = error.__cause__
             if isinstance(cause, APITimeoutError):
                 final_request = error.trace.turns and error.trace.turns[-1].structured_response_requested
@@ -129,6 +151,7 @@ def run_audit(frame, mapping, *, metadata=None, local_only=False, demo_features=
 
     local = local_only or connection_failure is not None
     if local:
+        audit.mode = "statistical"
         if connection_failure is not None:
             status.write(f"{connection_failure} Continuing with the local statistical audit.")
         status.update(label="Running the local statistical audit…")
@@ -138,23 +161,34 @@ def run_audit(frame, mapping, *, metadata=None, local_only=False, demo_features=
             status.update(label="Local audit could not be completed", state="error")
             st.error("The audit could not produce validated local findings for these inputs.")
             return None
-        trace_id = None
-        run_id = uuid4().hex
     else:
         findings = result.findings
-        trace_id = run_id = result.trace.run_id
+        audit.agent = result.trace
         status.text(f"OpenAI agent completed the audit using {config.model_name}.")
 
+    audit.findings = findings
     status.write("Fairness metrics and findings validated.")
     status.update(label="Preparing the draft PDF…")
+    report_options = {
+        "run_id": audit.audit_id, "trace_id": None if local else audit.agent.run_id,
+        "model_metadata": metadata, "demo_training_rows": demo_training_rows,
+    }
     try:
-        pdf, html = render_web_report(
-            findings, session.get_evidence(), run_id=run_id, trace_id=trace_id,
-            model_metadata=metadata, demo_training_rows=demo_training_rows,
-        )
+        evidence = session.get_evidence()
+        pdf, html = render_web_report(findings, evidence, **report_options)
     except Exception:  # noqa: BLE001 - rendering is optional once validated findings exist.
         status.update(label="Audit complete. Report generation failed.", state="error")
         return findings, None, local, None
+    if tracking_uri and pdf is not None:
+        if any(attribute.suppressed_groups for attribute in findings.attributes):
+            try:
+                audit.pdf, _ = render_web_report(findings, evidence, include_suppressed_labels=False, **report_options)
+            except Exception as error:  # noqa: BLE001 - the original report remains available.
+                logging.getLogger(__name__).warning("MLflow PDF preparation failed (%s)", type(error).__name__)
+        else:
+            audit.pdf = pdf
+        if audit.pdf is None:
+            st.warning("The archived PDF could not be prepared for MLflow.")
     label = "Audit and draft PDF ready" if pdf is not None else "Audit and online report ready"
     status.update(label=label, state="complete", expanded=False)
     return findings, pdf, local, html
@@ -215,6 +249,9 @@ def show_audit():
     st.header("Audit")
     st.caption("Use a CSV with binary outcomes (0 or 1) and at least one group attribute. "
                "Supply predictions or select features to train a demo model.")
+    if os.getenv("RENDER") == "true" and os.getenv("MLFLOW_TRACKING_URI"):
+        st.caption("The service stores the aggregate audit report and execution metrics in a private tracking store. "
+                   "Uploaded CSV rows stay in this session.")
     attested = st.checkbox("I confirm this file contains only synthetic or de-identified data.")
     if not attested:
         st.session_state.pop("uploaded_audit_result", None)
@@ -300,15 +337,12 @@ def show_demo():
             st.error("The demonstration dataset or its metadata is unavailable.")
             return
         mapping = ColumnMapping(outcome="outcome", prediction="prediction", score="score", groups=list(DEMO_GROUPS))
-        st.session_state["demo_audit_result"] = run_audit(frame, mapping, metadata=metadata, local_only=local_only)
+        st.session_state["demo_audit_result"] = run_audit(
+            frame, mapping, metadata=metadata, local_only=local_only, source="demo",
+        )
     result = st.session_state.get("demo_audit_result")
     if result is not None:
         show_results(result, demo=True)
-
-
-def show_monitoring():
-    st.header("Monitoring")
-    st.info("Audit history and drift monitoring will be available here in a future release.")
 
 
 def show_methodology():
