@@ -22,29 +22,44 @@ visit after a period of inactivity may need to wait for the service to start.
 
 ## Connect a persistent MLflow store
 
-Use a private MLflow tracking service with durable run and artifact storage and
-an HTTPS endpoint. The Render Free service has an ephemeral filesystem. A
-private DagsHub project can provide both stores for the non-commercial demo.
-Create a dedicated project and use a credential with write access to that
-project. Keep the tracking project's visibility private.
+Use a dedicated Supabase project to store MLflow run metadata in PostgreSQL
+and attachments in a private S3-compatible bucket. The public app connects
+directly to both from Render. This works on the Free plans within their
+quotas. Supabase can pause a Free project after a week of low activity.
+
+1. Create a Free project dedicated to HealthEquity. Turn off **Enable Data
+   API** in the Supabase **Data API** integration settings. MLflow accesses
+   PostgreSQL directly.
+2. In Supabase **Storage**, create a private bucket named
+   `healthequity-artifacts`. Enable the S3 protocol, create an S3 access key,
+   and copy the endpoint and region shown in **Storage > S3**.
+3. Copy the **Session pooler** connection string from **Connect**. Download
+   the database CA certificate from **Database > Settings** and add it to
+   Render as a secret file named `supabase-ca.crt`.
+4. Set the following values in **Environment** for the existing Render
+   service. Replace the PostgreSQL password placeholder with the URL-encoded
+   password. Append the listed connection options after `?` (or after `&`
+   if the copied URL already has connection options).
 
 | Render environment variable | Value |
 | --- | --- |
-| `MLFLOW_TRACKING_URI` | Private HTTPS tracking endpoint. For DagsHub, use `https://dagshub.com/<account>/<project>.mlflow`. |
-| `MLFLOW_TRACKING_USERNAME` | Tracking service username |
-| `MLFLOW_TRACKING_PASSWORD` | Tracking service access token or password |
+| `MLFLOW_TRACKING_URI` | Session pooler URL with `sslmode=verify-full&sslrootcert=/etc/secrets/supabase-ca.crt&connect_timeout=10` |
+| `HEALTHEQUITY_MLFLOW_ARTIFACT_ROOT` | `s3://healthequity-artifacts/audits` |
+| `MLFLOW_S3_ENDPOINT_URL` | Supabase Storage S3 endpoint |
+| `AWS_DEFAULT_REGION` | Supabase Storage region |
+| `AWS_ACCESS_KEY_ID` | Supabase S3 access key ID |
+| `AWS_SECRET_ACCESS_KEY` | Supabase S3 secret access key |
 
-Set these values in the existing Render service's **Environment** settings.
-Render skips new `sync: false` entries in an existing Blueprint. The public
-Monitoring page displays the bundled drift simulation. Review hosted audit
-records in the authenticated MLflow interface.
+Set `MLFLOW_BOTO_CLIENT_ADDRESSING_STYLE=path` in the Render service if it
+does not sync from the Blueprint. The public Monitoring page shows the bundled
+drift simulation. A private HTTPS MLflow tracking server also works with its
+tracking URI and server authentication variables.
 
 After the deployment reaches **Live**, run **Demo** and **Audit** with a
 synthetic CSV. Verify both runs in the `audits` experiment with `audit.json`,
-`trace.json`, and `audit.pdf`. The hosted upload screen discloses that aggregate
-reports and execution metrics are stored. See the [DagsHub MLflow guide](
-https://dagshub.com/docs/integration_guide/mlflow_tracking/) for authentication
-and artifact storage.
+`trace.json`, and `audit.pdf`. The Supabase dashboard provides the run rows in
+PostgreSQL and the files in the private Storage bucket. The hosted upload
+screen discloses that aggregate reports and execution metrics are stored.
 
 ## Week 5 external test
 

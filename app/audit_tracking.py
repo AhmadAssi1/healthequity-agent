@@ -1,10 +1,12 @@
 """Publish aggregate web audit records to the configured MLflow store."""
 
+import os
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import perf_counter
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 from app.agent_schemas import STRUCTURED_OUTPUT_SCHEMA_ERRORS, AgentRunTrace
@@ -12,6 +14,19 @@ from app.audit_schemas import AuditFindings
 from app.schemas import ColumnMapping, DatasetFingerprint
 
 EXPERIMENT = "audits"
+
+
+def _experiment_location(tracking_uri):
+    scheme = urlsplit(tracking_uri).scheme.split("+", 1)[0]
+    if scheme == "sqlite":
+        return (Path("mlartifacts") / EXPERIMENT).resolve().as_uri()
+    if scheme == "postgresql":
+        location = os.getenv("HEALTHEQUITY_MLFLOW_ARTIFACT_ROOT", "").strip().rstrip("/")
+        parsed = urlsplit(location)
+        if parsed.scheme != "s3" or not parsed.netloc or parsed.query or parsed.fragment:
+            raise ValueError("PostgreSQL tracking requires an s3:// artifact root.")
+        return location
+    return None
 
 
 def agent_retry_metrics(trace: AgentRunTrace):
@@ -130,20 +145,22 @@ class WebAuditRun:
         from mlflow.entities import Metric
         from mlflow.exceptions import MlflowException
 
+        location = _experiment_location(tracking_uri)
         metrics = self._metrics()
         client = MlflowClient(tracking_uri=tracking_uri)
         experiment = client.get_experiment_by_name(EXPERIMENT)
         if experiment is None:
-            options = {}
-            if tracking_uri.startswith("sqlite:"):
-                options["artifact_location"] = (Path("mlartifacts") / EXPERIMENT).resolve().as_uri()
             try:
-                experiment_id = client.create_experiment(EXPERIMENT, **options)
+                experiment_id = client.create_experiment(EXPERIMENT, artifact_location=location)
             except MlflowException as error:
                 if error.error_code != "RESOURCE_ALREADY_EXISTS":
                     raise
-                experiment_id = client.get_experiment_by_name(EXPERIMENT).experiment_id
-        else:
+                experiment = client.get_experiment_by_name(EXPERIMENT)
+                if experiment is None:
+                    raise
+        if experiment is not None:
+            if location and location.startswith("s3://") and experiment.artifact_location.rstrip("/") != location:
+                raise ValueError("The existing audits experiment uses a different artifact root.")
             experiment_id = experiment.experiment_id
         started_ms = int(self.started_at.timestamp() * 1000)
         tags = {"audit.id": self.audit_id, "audit.source": self.source, "audit.mode": self.mode}

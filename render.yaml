@@ -13,10 +13,18 @@ services:
         value: "0"
       - key: MLFLOW_TRACKING_URI
         sync: false
-      - key: MLFLOW_TRACKING_USERNAME
+      - key: HEALTHEQUITY_MLFLOW_ARTIFACT_ROOT
         sync: false
-      - key: MLFLOW_TRACKING_PASSWORD
+      - key: MLFLOW_S3_ENDPOINT_URL
         sync: false
+      - key: AWS_DEFAULT_REGION
+        sync: false
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: MLFLOW_BOTO_CLIENT_ADDRESSING_STYLE
+        value: path
       - key: MLFLOW_HTTP_REQUEST_TIMEOUT
         value: "10"
       - key: MLFLOW_HTTP_REQUEST_MAX_RETRIES
