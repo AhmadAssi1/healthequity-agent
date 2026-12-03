@@ -50,6 +50,9 @@ quotas. Supabase can pause a Free project after a week of low activity.
 | `AWS_ACCESS_KEY_ID` | Supabase S3 access key ID |
 | `AWS_SECRET_ACCESS_KEY` | Supabase S3 secret access key |
 
+The application selects its bundled `psycopg2` driver when a Session pooler URL
+starts with `postgresql://`. URLs that specify a driver retain that driver.
+
 Set `MLFLOW_BOTO_CLIENT_ADDRESSING_STYLE=path` in the Render service if it
 does not sync from the Blueprint. The public Monitoring page shows the bundled
 drift simulation. A private HTTPS MLflow tracking server also works with its

@@ -145,6 +145,11 @@ class WebAuditRun:
         from mlflow.entities import Metric
         from mlflow.exceptions import MlflowException
 
+        # Supabase copies a bare PostgreSQL URI. Keep it on the driver shipped
+        # with the app even when SQLAlchemy changes its default.
+        if tracking_uri.startswith("postgresql://"):
+            tracking_uri = tracking_uri.replace("postgresql://", "postgresql+psycopg2://", 1)
+
         location = _experiment_location(tracking_uri)
         metrics = self._metrics()
         client = MlflowClient(tracking_uri=tracking_uri)
