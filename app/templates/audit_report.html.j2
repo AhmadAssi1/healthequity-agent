@@ -11,6 +11,8 @@
 .he-audit-report :is(h1,h2,h3){color:#11394e;line-height:1.25}
 .he-audit-report h1{font-size:34px}.he-audit-report h2{margin-top:0}.he-audit-report h3{font-size:17px;margin-bottom:12px}
 .he-audit-report .brand{letter-spacing:2px;font-weight:700;font-size:13px;color:#31556a}
+.he-audit-report .brand.custom{display:flex;align-items:center;flex-wrap:wrap;gap:12px;letter-spacing:normal;font-size:16px}
+.he-audit-report .brand.custom img{display:block;max-width:144px;max-height:48px;width:auto}
 .he-audit-report .draft{color:#8b510c;font-weight:700}.he-audit-report .notice{background:#fff5df;border-left:4px solid #bb7c18;padding:16px}
 .he-audit-report section{padding:30px 0;border-bottom:1px solid #d5e1e7}
 .he-audit-report .table-wrap{overflow-x:auto}.he-audit-report table{width:100%;border-collapse:collapse;font-size:13px;margin:18px 0}
@@ -35,7 +37,8 @@
 </style>{% if not embedded %}</head><body>{% endif %}
 <main class="he-audit-report{% if presentation_version %} management{% endif %}{% if embedded %} embedded{% endif %}">
 <header>
-  <div class="brand">HEALTHEQUITY AGENT</div><h1>{{ title }}</h1>
+  {% if branding %}<div class="brand custom">{% if branding.logo %}<img src="{{ branding.logo.data_uri }}" alt="{{ branding.logo_alt }}">{% endif %}<span>{{ branding.organization_name }}</span></div>
+  {% else %}<div class="brand">HEALTHEQUITY AGENT</div>{% endif %}<h1>{{ title }}</h1>
   {% if subtitle %}<p>{{ subtitle }}</p>{% endif %}
   {% if review_banner %}<p class="draft">{{ review_banner }}</p>{% endif %}
   {% if disclaimer %}<p class="notice">{{ disclaimer }}</p>{% endif %}
@@ -45,7 +48,7 @@
 {% for block in section.blocks %}
 {% if block.kind == 'heading' %}<h3>{{ block.text }}</h3>
 {% elif block.kind == 'table' %}<div class="table-wrap"><table class="{{ 'pairs' if block.rows[0]|length == 2 else 'records' }}"><thead><tr>{% for cell in block.rows[0] %}<th scope="col">{{ cell }}</th>{% endfor %}</tr></thead><tbody>{% for row in block.rows[1:] %}<tr>{% for cell in row %}<td data-label="{{ block.rows[0][loop.index0] }}">{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
-{% elif block.kind == 'chart' %}<figure><img src="data:image/png;base64,{{ block.data }}" alt="{{ block.text }}"><figcaption>{{ block.text }}</figcaption></figure>
+{% elif block.kind == 'chart' %}<figure><img src="data:image/png;base64,{{ block.data }}" alt="{{ block.alt_text }}"><figcaption>{{ block.text }}</figcaption></figure>
 {% elif block.kind == 'bullet' %}<ul><li>{{ block.text }}</li></ul>
 {% else %}<p>{{ block.text }}</p>{% endif %}
 {% endfor %}</section>{% endfor %}

@@ -6,6 +6,8 @@ from unittest.mock import Mock
 import pandas as pd
 import pytest
 import test_agent as agent_fixtures
+from PIL import Image
+from pypdf import PdfReader
 
 from app.agent import AuditAgent
 from app.agent_schemas import AgentRunTrace
@@ -71,11 +73,24 @@ def test_cli_runs_actual_tools_and_persists_validated_artifacts(csv_file, tmp_pa
 
 def test_cli_pdf_uses_validated_render_tool(csv_file, tmp_path, offline):
     root = tmp_path / "runs"
-    assert cli.main(["audit", str(csv_file), "--output-dir", str(root), "--pdf"]) == 0
+    branding = tmp_path / "report.yaml"
+    branding.write_text("organization_name: Cedar Community Health\n", encoding="utf-8")
+    assert cli.main(["audit", str(csv_file), "--output-dir", str(root), "--pdf",
+                     "--branding", str(branding)]) == 0
     directory, record = files_at(root)
     assert record["status"] == "completed" and record["report_status"] == "draft"
-    assert (directory / "audit.pdf").read_bytes().startswith(b"%PDF")
+    cover = PdfReader(directory / "audit.pdf").pages[0]
+    assert "Cedar Community Health" in cover.extract_text()
     assert record["report_seconds"] < 60
+
+
+def test_cli_checks_branding_before_provider_setup(csv_file, tmp_path, offline, capsys):
+    branding = tmp_path / "report.yaml"
+    branding.write_text("organization_name: Cedar Community Health\nlogo: missing.png\n", encoding="utf-8")
+    assert cli.main(["audit", str(csv_file), "--output-dir", str(tmp_path / "runs"), "--pdf",
+                     "--branding", str(branding)]) == 2
+    offline.assert_not_called()
+    assert "Use a readable local PNG or JPEG logo" in capsys.readouterr().err
 
 
 def test_cli_pdf_failure_does_not_relabel_successful_audit(csv_file, tmp_path, offline, monkeypatch):
@@ -193,6 +208,93 @@ def test_cli_runs_have_separate_directories(csv_file, tmp_path, offline):
     for _ in range(2):
         assert cli.main(["audit", str(csv_file), "--output-dir", str(root)]) == 0
     assert len(list(root.glob("*/trace.json"))) == 2
+
+
+def test_batch_keeps_branded_reports_when_an_input_fails(csv_file, tmp_path, offline):
+    other_folder = tmp_path / "other"
+    other_folder.mkdir()
+    other = other_folder / csv_file.name
+    other.write_bytes(csv_file.read_bytes())
+    invalid = tmp_path / "invalid.csv"
+    invalid.write_text("outcome,prediction,gender\n0,invalid,A\n", encoding="utf-8")
+    logo = tmp_path / "cedar.png"
+    Image.new("RGB", (48, 32), "#176177").save(logo)
+    branding = tmp_path / "report.yaml"
+    branding.write_text("organization_name: Cedar Community Health\nlogo: cedar.png\n", encoding="utf-8")
+    root = tmp_path / "batches"
+
+    assert cli.main(["batch", str(csv_file), str(invalid), str(other), "--output-dir", str(root),
+                     "--branding", str(branding)]) == 1
+    directory, = root.iterdir()
+    manifest = json.loads((directory / "batch.json").read_text(encoding="utf-8"))
+    first, failed, last = manifest["files"]
+    assert manifest["status"] == "completed_with_errors"
+    assert manifest["counts"] == {"completed": 2, "failed": 1, "interrupted": 0, "pending": 0}
+    assert first["source_file"] == last["source_file"] == csv_file.name
+    assert first["run_directory"] != last["run_directory"]
+    assert failed["source_file"] == "invalid.csv" and failed["exit_code"] == 2 and "pdf" not in failed
+    failure_record = json.loads((directory / failed["run_directory"] / "run.json").read_text(encoding="utf-8"))
+    assert failure_record["status"] == "failed"
+    assert offline.call_count == 2
+    for item in (first, last):
+        pdf = directory / item["pdf"]
+        cover = PdfReader(pdf).pages[0]
+        assert "Cedar Community Health" in cover.extract_text() and cover.images
+        assert pdf.with_suffix(".html").exists() and pdf.with_suffix(".review.json").exists()
+        assert (pdf.parent / "trace.json").exists()
+
+
+def test_batch_uses_shared_mapping_and_reports_success(csv_file, tmp_path, offline):
+    frame = pd.read_csv(csv_file).rename(columns={"outcome": "actual", "prediction": "label", "gender": "cohort"})
+    frame.to_csv(csv_file, index=False)
+    root = tmp_path / "batches"
+    assert cli.main(["batch", str(csv_file), "--output-dir", str(root), "--outcome", "actual",
+                     "--prediction", "label", "--groups", "cohort", "--no-score"]) == 0
+    summary, = root.glob("*/batch.json")
+    manifest = json.loads(summary.read_text(encoding="utf-8"))
+    item, = manifest["files"]
+    assert manifest["status"] == "completed" and item["exit_code"] == 0
+    run = json.loads((summary.parent / item["run_directory"] / "run.json").read_text(encoding="utf-8"))
+    assert run["mapping"] == {"outcome": "actual", "prediction": "label", "groups": ["cohort"], "score": None}
+
+
+def test_batch_retains_audit_and_continues_after_report_failure(csv_file, tmp_path, offline, monkeypatch):
+    from app import reporting
+
+    render_report = reporting.render_report
+    report_count = 0
+
+    def render(*args, **kwargs):
+        nonlocal report_count
+        report_count += 1
+        if report_count == 1:
+            raise OSError("Report failed")
+        return render_report(*args, **kwargs)
+
+    monkeypatch.setattr(reporting, "render_report", render)
+    root = tmp_path / "batches"
+    assert cli.main(["batch", str(csv_file), str(csv_file), "--output-dir", str(root)]) == 1
+    summary, = root.glob("*/batch.json")
+    failed, completed = json.loads(summary.read_text(encoding="utf-8"))["files"]
+    assert failed["exit_code"] == 3 and completed["exit_code"] == 0
+    run_directory = summary.parent / failed["run_directory"]
+    run = json.loads((run_directory / "run.json").read_text(encoding="utf-8"))
+    assert run["status"] == "completed" and run["report_status"] == "failed"
+    assert (run_directory / "findings.json").exists()
+    assert (summary.parent / completed["pdf"]).exists()
+
+
+def test_batch_interrupt_preserves_reports_and_leaves_rest_pending(csv_file, tmp_path, offline):
+    offline.side_effect = [None, KeyboardInterrupt()]
+    root = tmp_path / "batches"
+    assert cli.main(["batch", str(csv_file), str(csv_file), str(csv_file), "--output-dir", str(root)]) == 130
+    summary, = root.glob("*/batch.json")
+    manifest = json.loads(summary.read_text(encoding="utf-8"))
+    completed, interrupted, pending = manifest["files"]
+    assert manifest["status"] == "interrupted" and interrupted["exit_code"] == 130
+    assert pending["status"] == "pending" and "run_directory" not in pending
+    assert (summary.parent / completed["pdf"]).exists()
+    assert offline.call_count == 2
 
 
 def test_cli_checks_storage_before_provider(csv_file, tmp_path, offline):

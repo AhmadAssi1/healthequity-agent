@@ -6,7 +6,9 @@ import json
 import logging
 import os
 from io import StringIO
+from math import ceil
 from pathlib import Path
+from time import monotonic
 
 import streamlit as st
 from openai import APIConnectionError, APIStatusError, APITimeoutError, OpenAIError
@@ -26,6 +28,7 @@ from app.llm_config import load_llm_config
 from app.local_audit import LOCAL_AUDIT_LABEL, run_local_audit
 from app.monitoring import show_monitoring
 from app.openai_provider import OpenAIProvider
+from app.report_branding import BrandingError, load_report_branding
 from app.reporting import METHODOLOGY, METRIC_NAMES, SEVERITY, render_web_report
 from app.schemas import ColumnMapping
 from app.tools import AuditToolSession
@@ -33,6 +36,9 @@ from app.validation import create_dataset_fingerprint
 
 DEMO_SAMPLE = Path(__file__).resolve().parents[1] / "data/samples/diabetes_audit_sample.csv"
 DEMO_GROUPS = ("race", "gender", "age", "payer_code")
+MAX_UPLOAD_MIB = 25
+AUDITS_PER_SESSION = 5
+AUDIT_WINDOW_MINUTES = 10
 
 
 def select_columns(columns, *, file_key):
@@ -174,8 +180,13 @@ def _run_validated_audit(session, audit, status, local_only, metadata, demo_trai
         "model_metadata": metadata, "demo_training_rows": demo_training_rows,
     }
     try:
+        report_options["branding"] = load_report_branding()
         evidence = session.get_evidence()
         pdf, html = render_web_report(findings, evidence, **report_options)
+    except BrandingError as error:
+        status.update(label="Audit complete. Report branding could not be loaded.", state="error")
+        status.write(str(error))
+        return findings, None, local, None
     except Exception:  # noqa: BLE001 - rendering is optional once validated findings exist.
         status.update(label="Audit complete. Report generation failed.", state="error")
         return findings, None, local, None
@@ -245,6 +256,24 @@ def use_local_audit(key):
     )
 
 
+def reserve_audit_attempt():
+    """Share a rolling limit across Audit and Demo in this Streamlit session."""
+    now = monotonic()
+    window_seconds = AUDIT_WINDOW_MINUTES * 60
+    recent = [
+        started for started in st.session_state.get("audit_attempts", [])
+        if now - started < window_seconds
+    ]
+    if len(recent) >= AUDITS_PER_SESSION:
+        remaining = ceil(window_seconds - (now - recent[0]))
+        st.warning(f"This session allows {AUDITS_PER_SESSION} audits every {AUDIT_WINDOW_MINUTES} minutes. "
+                   f"Try again in {remaining} seconds.")
+        return False
+
+    st.session_state["audit_attempts"] = [*recent, now]
+    return True
+
+
 def show_audit():
     st.header("Audit")
     st.caption("Use a CSV with binary outcomes (0 or 1) and at least one group attribute. "
@@ -256,15 +285,22 @@ def show_audit():
     if not attested:
         st.session_state.pop("uploaded_audit_result", None)
         return
-    uploaded_file = st.file_uploader("Upload a CSV", type=["csv"], max_upload_size=25)
+    uploaded_file = st.file_uploader("Upload a CSV", type=["csv"], max_upload_size=MAX_UPLOAD_MIB)
     if uploaded_file is None:
         st.session_state.pop("uploaded_audit_result", None)
         return
 
+    if uploaded_file.size > MAX_UPLOAD_MIB * 1024**2:
+        st.session_state.pop("uploaded_audit_result", None)
+        st.error(f"The CSV must be {MAX_UPLOAD_MIB} MB or smaller.")
+        return
+
     contents = uploaded_file.getvalue()
     try:
+        if b"\x00" in contents:
+            raise ValueError("NUL bytes are invalid in an uploaded CSV.")
         with StringIO(contents.decode("utf-8-sig"), newline="") as stream:
-            frame = load_data(stream)
+            frame = load_data(stream, validate_rows=True)
     except (csv.Error, ValueError):
         st.session_state.pop("uploaded_audit_result", None)
         st.error("Upload a readable UTF-8 CSV with a header, unique column names and data rows.")
@@ -311,7 +347,7 @@ def show_audit():
         return
     local_only = use_local_audit("upload_local_only")
     button_label = "Train demo model and audit" if demo_features is not None else "Run audit"
-    if st.button(button_label, type="primary"):
+    if st.button(button_label, type="primary") and reserve_audit_attempt():
         result = run_audit(frame, selected_columns, local_only=local_only, demo_features=demo_features)
         if result is None:
             st.session_state.pop("uploaded_audit_result", None)
@@ -328,7 +364,7 @@ def show_demo():
     st.header("Demo")
     st.write("Try the audit on a bundled hospital readmission sample with precomputed predictions.")
     local_only = use_local_audit("demo_local_only")
-    if st.button("Run demo audit", type="primary"):
+    if st.button("Run demo audit", type="primary") and reserve_audit_attempt():
         st.session_state.pop("demo_audit_result", None)
         try:
             frame = load_data(DEMO_SAMPLE)

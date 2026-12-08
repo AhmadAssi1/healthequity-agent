@@ -1,6 +1,6 @@
 -r requirements.txt
-ruff
-pytest
-pytest-cov
-pre-commit
-pypdf>=6,<7
+ruff==0.17.6
+pytest==9.2.0
+pytest-cov==7.1.0
+pre-commit==4.7.0
+pypdf==6.21.4

@@ -60,6 +60,7 @@ def test_new_task_pdf_uses_supplied_context_and_has_no_readmission_prose(case, t
     text = " ".join(" ".join(page.extract_text().split()) for page in reader.pages)
     assert task in text and unit in text and "Operating region" in text and "40.00%" in text
     assert "Example classifier" in text and "model-run-789" in text
+    assert "Bootstrap resamples / seed / confidence 1,000 / 42 / 95%" in text
     assert all(term not in text.lower() for term in ("readmission", "hospital", "patient", "clinical", "ahmad assi"))
     review = json.loads(path.with_suffix(".review.json").read_text())
     assert review["human_review"] == "pending" and "review_approval" not in review

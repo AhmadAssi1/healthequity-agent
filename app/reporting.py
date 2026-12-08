@@ -22,6 +22,8 @@ from app.tool_contracts import AuditEvidence, RenderReportOutput
 ROOT = Path(__file__).resolve().parents[1]
 METHODOLOGY = ROOT / "docs/methodology.md"
 TEMPLATE = Path(__file__).with_name("templates") / "audit_report.html.j2"
+TPR_COLOR = "#176177"
+FPR_COLOR = "#874423"
 _WEB_PDF_LOCK = Lock()
 METRIC_NAMES = {
     "demographic_parity_difference": "Demographic parity",
@@ -135,6 +137,25 @@ def revised_limitations(evidence):
     return limitations
 
 
+def describe_rates_chart(attribute, groups, *, first=1):
+    """Describe the plotted series using only eligible group rates."""
+    last = first + len(groups) - 1
+    span = f"group {first}" if first == last else f"groups {first} to {last}"
+    description = [f"Horizontal bars for {attribute}, eligible {span} in the group rates table."]
+    for key, title in (("tpr", "True positive rate"), ("fpr", "False positive rate")):
+        values = [getattr(group, key).value for group in groups]
+        available = [value for value in values if value is not None]
+        if not available:
+            description.append(f"{title} is unavailable for the groups shown.")
+            continue
+        low, high = min(available), max(available)
+        observed = rate(low) if low == high else f"{rate(low)} to {rate(high)}"
+        description.append(f"Observed {title.lower()}: {observed}.")
+        if len(available) < len(groups):
+            description.append(f"Unavailable for {len(groups) - len(available)} of the groups shown.")
+    return " ".join(description)
+
+
 def _rates_chart(attribute, management=False):
     import matplotlib
     matplotlib.use("Agg")
@@ -147,8 +168,7 @@ def _rates_chart(attribute, management=False):
     if management:
         return _management_rates_chart(attribute)
     figure, ax = plt.subplots(figsize=(7.2, 3.1 if management else 2.5))
-    colors = [("tpr", "Readmissions detected (TPR)" if management else "True positive rate", "#147d92"),
-              ("fpr", "False alarms (FPR)" if management else "False positive rate", "#c47a22")]
+    colors = [("tpr", "True positive rate", TPR_COLOR), ("fpr", "False positive rate", FPR_COLOR)]
     for offset, (key, name, color) in enumerate(colors):
         values = [getattr(g, key).value for g in groups]
         positions = [i + (offset - 0.5) * 0.34 for i in range(len(groups))]
@@ -196,8 +216,8 @@ def _management_rates_chart(attribute):
     limit = 0.5 if maximum <= 0.45 else 1
     figure, axes = plt.subplots(1, 2, figsize=(7.2, 3.1), sharey=True)
     for ax, (key, title, color) in zip(axes, [
-        ("tpr", "Readmissions detected (TPR)", "#327d94"),
-        ("fpr", "False alarms (FPR)", "#c68b4d"),
+        ("tpr", "Readmissions detected (TPR)", TPR_COLOR),
+        ("fpr", "False alarms (FPR)", FPR_COLOR),
     ], strict=True):
         for index, group in enumerate(groups):
             value = getattr(group, key).value
@@ -223,7 +243,8 @@ def _management_rates_chart(attribute):
 
 
 def build_context(findings, evidence, *, run_id, trace_id, model_metadata=None,
-                  methodology_path=METHODOLOGY, source_provenance=None, include_suppressed_labels=True):
+                  methodology_path=METHODOLOGY, source_provenance=None, include_suppressed_labels=True,
+                  branding=None):
     findings = AuditFindings.model_validate(findings.model_dump())
     evidence = AuditEvidence.model_validate(evidence.model_dump())
     verdict = validate_claims(findings, evidence)
@@ -297,7 +318,8 @@ def build_context(findings, evidence, *, run_id, trace_id, model_metadata=None,
         )}, {"kind": "table", "rows": metrics}]
         chart = _rates_chart(attribute)
         if chart:
-            attribute_blocks.append({"kind": "chart", "data": chart, "text": (
+            attribute_blocks.append({"kind": "chart", "data": chart,
+                                     "alt_text": describe_rates_chart(attribute.attribute, attribute.groups), "text": (
                 "True positive and false positive rates among reportable groups. "
                 "Group-level confidence intervals were not estimated; bars are descriptive."
             )})
@@ -351,6 +373,7 @@ def build_context(findings, evidence, *, run_id, trace_id, model_metadata=None,
     ]})
     return {
         "title": "Healthcare algorithm fairness audit", "subtitle": "Binary classification / evidence-bound statistical review",
+        "branding": branding,
         "run_id": run_id, "trace_id": trace_id, "disclaimer": DISCLAIMER,
         "generated_at": datetime.now(UTC).strftime("%d %b %Y, %H:%M UTC"),
         "sections": sections, "original_summary": findings.summary,
@@ -462,6 +485,7 @@ def _apply_page_three_review(context, findings):
         {"kind": "p", "text": "Six categories met the reporting requirements; none were excluded. Not recorded denotes an empty race field in the source, retained as a separate category."},
         {"kind": "table", "rows": rows},
         {"kind": "chart", "data": _rates_chart(attribute, management=True), "height_ratio": 3.1 / 7.2,
+         "alt_text": describe_rates_chart("race", attribute.groups),
          "text": "Readmissions detected: share of actual readmissions flagged. False alarms: share of stays without readmission flagged. Bars are descriptive; group-level confidence intervals were not estimated."},
         {"kind": "p", "text": "Readmitted: observed readmission rate. Flagged: share flagged by the model. PPV: share of flagged stays with actual readmission. AUROC measures ranking, not probability calibration."},
         {"kind": "p", "text": "Observed detection rates ranged from 20.00% to 43.81% across race categories, while false positive rates ranged from 11.34% to 26.53%. These descriptive differences warrant investigation; estimates from smaller groups should be interpreted cautiously."},
@@ -487,6 +511,7 @@ def _apply_page_four_review(context, findings):
         {"kind": "p", "text": "Two categories met the reporting requirements. One category was excluded because it had insufficient data."},
         tables[0],
         {"kind": "chart", "data": _rates_chart(attribute, management=True), "height_ratio": 3.1 / 7.2,
+         "alt_text": describe_rates_chart("gender", attribute.groups),
          "text": "Readmissions detected: share of actual readmissions flagged. False alarms: share of stays without readmission flagged. Bars are descriptive; group-level confidence intervals were not estimated."},
         {"kind": "p", "text": "Readmitted: observed readmission rate. Flagged: share flagged by the model. PPV: share of flagged stays with actual readmission. AUROC measures ranking, not probability calibration."},
         {"kind": "p", "text": "Detection rates were 42.65% for female stays and 41.69% for male stays. False positive rates were 21.41% and 20.59%, respectively. The measured fairness gaps remained below the configured audit thresholds. This does not establish fairness in other populations or settings."},
@@ -521,6 +546,7 @@ def _apply_page_five_review(context, findings):
         {"kind": "p", "text": "Eight age categories met the reporting requirements; two were excluded. Age bands are displayed in ascending order and denote completed years (20-29 corresponds to the source interval [20-30))."},
         tables[0],
         {"kind": "chart", "data": _rates_chart(attribute, management=True), "height_ratio": 3.1 / 7.2,
+         "alt_text": describe_rates_chart("age group", attribute.groups),
          "text": "Readmissions detected: share of actual readmissions flagged. False alarms: share of stays without readmission flagged. Both panels use a 0-100% scale. Bars are descriptive; group-level confidence intervals were not estimated."},
         {"kind": "p", "text": "Readmitted: observed readmission rate. Flagged: share flagged by the model. PPV: share of flagged stays with actual readmission. AUROC measures ranking, not probability calibration."},
         {"kind": "p", "text": "Observed detection rates ranged from 34.88% among stays aged 90-99 to 78.26% among those aged 20-29. This large difference warrants investigation. The younger category has a smaller sample, and group-level confidence intervals were not estimated; the observed rates should therefore be interpreted cautiously."},
@@ -552,6 +578,7 @@ def _apply_page_six_review(context, findings):
         {"kind": "p", "text": "Ten categories met the reporting requirements; seven were excluded. Codes are retained as recorded; their full meanings have not been verified. Not recorded denotes an empty source field."},
         tables[0],
         {"kind": "chart", "data": _rates_chart(attribute, management=True), "height_ratio": 2.75 / 7.2,
+         "alt_text": describe_rates_chart("payer category", attribute.groups),
          "text": "Both panels use a 0-100% scale. Bars are descriptive; group-level confidence intervals were not estimated."},
         {"kind": "p", "text": "TPR: share of actual readmissions flagged. FPR: share of stays without readmission flagged. Readmitted: observed rate. Flagged: share flagged. PPV: share of flagged stays with readmission. AUROC measures ranking, not calibration."},
         {"kind": "p", "text": "Detection rates ranged from 31.48% to 51.39%; false positive rates ranged from 10.30% to 26.38%. Differences warrant investigation but do not establish that payer category caused them."},
@@ -654,7 +681,6 @@ def _write_a4_pdf(context, output):
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
     from reportlab.platypus import (
-        Image,
         KeepTogether,
         PageBreak,
         Paragraph,
@@ -664,6 +690,9 @@ def _write_a4_pdf(context, output):
         TableStyle,
     )
 
+    from app.pdf_figure_tags import FigureTaggedCanvas, TaggedFigure
+
+    branding = context["branding"]
     styles = getSampleStyleSheet()
     styles.add(ParagraphStyle(name="AuditBody", fontName="Helvetica", fontSize=9, leading=13,
                               spaceAfter=7, textColor=colors.HexColor("#253747")))
@@ -723,7 +752,26 @@ def _write_a4_pdf(context, output):
         ]))
         return result
 
-    story = [para(context["title"], "Title")]
+    story = []
+    if branding:
+        from matplotlib import get_data_path
+        from reportlab.pdfbase.pdfmetrics import registerFont
+        from reportlab.pdfbase.ttfonts import TTFont
+
+        font_path = Path(get_data_path()) / "fonts/ttf/DejaVuSans-Bold.ttf"
+        registerFont(TTFont("ReportBrand", str(font_path)))
+        styles.add(ParagraphStyle(name="AuditBrand", fontName="ReportBrand", fontSize=12,
+                                  leading=16, spaceAfter=7, textColor=colors.HexColor("#31556a")))
+        brand_items = []
+        if branding.logo:
+            logo_width, logo_height = branding.logo.fit(115, 38)
+            logo = TaggedFigure(io.BytesIO(branding.logo.png), width=logo_width, height=logo_height,
+                                alt_text=branding.logo_alt)
+            logo.hAlign = "LEFT"
+            brand_items.extend([logo, Spacer(1, 5)])
+        brand_items.append(para(branding.organization_name, "AuditBrand"))
+        story.append(KeepTogether(brand_items))
+    story.append(para(context["title"], "Title"))
     for key, style in (("subtitle", "AuditBody"), ("review_banner", "Heading2"),
                        ("disclaimer", "AuditSmall")):
         if context[key]:
@@ -744,8 +792,8 @@ def _write_a4_pdf(context, output):
             elif kind == "chart":
                 ratio = block.get("height_ratio", 2.5 / 7.2)
                 chart_width = min(content_width, 360 / ratio) if context.get("presentation_version") else content_width
-                image = Image(io.BytesIO(base64.b64decode(block["data"])), width=chart_width,
-                              height=chart_width * ratio)
+                image = TaggedFigure(io.BytesIO(base64.b64decode(block["data"])), width=chart_width,
+                                     height=chart_width * ratio, alt_text=block["alt_text"])
                 story.append(KeepTogether([image, para(block["text"], "AuditSmall")]))
             else:
                 story.append(para(("- " if kind == "bullet" else "") + block["text"]))
@@ -757,7 +805,7 @@ def _write_a4_pdf(context, output):
         canvas.line(44, height - 34, width - 44, height - 34)
         canvas.setFillColor(colors.HexColor("#31556a"))
         canvas.setFont("Helvetica-Bold", 8)
-        canvas.drawString(44, height - 25, "HEALTHEQUITY AGENT")
+        canvas.drawString(44, height - 25, "FAIRNESS AUDIT" if branding else "HEALTHEQUITY AGENT")
         canvas.setFont("Helvetica", 7)
         header = context["review_banner"]
         section = getattr(doc, "report_section", "")
@@ -771,7 +819,7 @@ def _write_a4_pdf(context, output):
         canvas.drawString(44, 28, "Statistical evidence only / " + context["generated_at"])
         canvas.drawRightString(width - 44, 28, f"Page {doc.page}")
         canvas.restoreState()
-    document.build(story)
+    document.build(story, canvasmaker=FigureTaggedCanvas)
 
 
 def _apply_draft_presentation(context, findings, evidence, model_metadata):
@@ -789,12 +837,13 @@ def _render_report_html(context, *, embedded=False):
 
 
 def render_web_report(findings, evidence, *, run_id, trace_id, model_metadata=None, demo_training_rows=None,
-                      include_suppressed_labels=True):
+                      include_suppressed_labels=True, branding=None):
     """Build the responsive report and its A4 download from the same evidence."""
     # Matplotlib uses shared state across concurrent Streamlit sessions.
     with _WEB_PDF_LOCK, io.BytesIO() as output:
         context = build_context(findings, evidence, run_id=run_id, trace_id=trace_id or "Unavailable",
-                                model_metadata=model_metadata, include_suppressed_labels=include_suppressed_labels)
+                                model_metadata=model_metadata, include_suppressed_labels=include_suppressed_labels,
+                                branding=branding)
         context["review_banner"] = "DRAFT / HUMAN REVIEW PENDING"
         _apply_draft_presentation(context, findings, evidence, model_metadata)
         provenance = context["sections"][-1]["blocks"][0]["rows"]
@@ -821,7 +870,7 @@ def render_report(findings, evidence, output, *, run_id, trace_id, model_metadat
                   methodology_path=METHODOLOGY, source_provenance=None, page_one_reviewed=False,
                   page_two_reviewed=False, page_three_reviewed=False, page_four_reviewed=False,
                   page_five_reviewed=False, page_six_reviewed=False, page_seven_reviewed=False,
-                  review_complete=False):
+                  review_complete=False, branding=None):
     """Write PDF, responsive HTML and review/provenance JSON from one context."""
     output = Path(output).resolve()
     if output.suffix.lower() != ".pdf":
@@ -831,7 +880,7 @@ def render_report(findings, evidence, output, *, run_id, trace_id, model_metadat
         raise FileExistsError("Report output already exists; choose a new destination.")
     context = build_context(findings, evidence, run_id=run_id, trace_id=trace_id,
                             model_metadata=model_metadata, methodology_path=methodology_path,
-                            source_provenance=source_provenance)
+                            source_provenance=source_provenance, branding=branding)
     context["review_banner"] = "DRAFT / HUMAN REVIEW PENDING"
     if not any((page_one_reviewed, page_two_reviewed, page_three_reviewed, page_four_reviewed,
                 page_five_reviewed, page_six_reviewed, page_seven_reviewed, review_complete)):
@@ -879,6 +928,10 @@ def render_report(findings, evidence, output, *, run_id, trace_id, model_metadat
         review["methodology_sha256"] = hashlib.sha256(Path(methodology_path).read_bytes()).hexdigest()
         review.update(context["source_provenance"])
         review["pdf_sha256"] = hashlib.sha256(staged_pdf.read_bytes()).hexdigest()
+        if branding:
+            review["branding"] = {"organization_name": branding.organization_name}
+            if branding.logo:
+                review["branding"]["logo_sha256"] = hashlib.sha256(branding.logo.png).hexdigest()
         if "presentation_version" in context:
             review["presentation_version"] = context["presentation_version"]
             review["supplied_metadata"] = context["supplied_metadata"]
