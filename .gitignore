@@ -15,6 +15,7 @@ __pycache__/
 htmlcov/
 coverage.xml
 outputs/agent_runs/
+outputs/agent_batches/
 outputs/evaluations/
 evaluation.db*
 mlruns/

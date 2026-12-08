@@ -74,5 +74,21 @@ than one minute and met the five-minute benchmark.
 On November 25, 2026, Ahmad tested the public **Audit** page with a sample CSV
 and confirmed that the audit report downloaded successfully.
 
+## Week 6 hosted verification
+
+On December 3, 2026, Ahmad verified audit tracking and drift alerts on the
+public Render deployment.
+
+| Check | Observed result |
+| --- | --- |
+| Demo audit | The bundled demo completed and saved `audit.json`, `audit.pdf`, and `trace.json` to the private Supabase bucket. |
+| CSV upload | A 200-row synthetic CSV with outcomes, predictions, scores, and age groups produced a separate audit run with the same three files. Its `audit.json` recorded `source: upload`, `mode: statistical`, and `row_count: 200`. |
+| Monitoring | The six simulated batches showed green for months 01–03, amber for month 04, and red for months 05–06. The race equalized odds gap changed by 6.64 percentage points in month 04 and 20.46 in month 05. Age PSI reached 0.3775 in month 06. |
+
+Both runs had their own folder under
+`healthequity-artifacts/audits/<run-id>/artifacts/`. The
+[drift simulation guide](drift-simulation.md) explains how the monitoring
+batches were constructed.
+
 [Render Blueprints](https://render.com/docs/blueprint-spec) ·
 [Free instance limits](https://render.com/docs/free)

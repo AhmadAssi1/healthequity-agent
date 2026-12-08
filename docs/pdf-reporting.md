@@ -18,6 +18,40 @@ validated audit completes first; PDF generation invokes the `render_report` tool
 A rendering failure preserves the completed audit and records a separate failed
 report status (CLI exit code 3).
 
+## Organization branding
+
+Create a YAML file such as `branding/report.yaml` and place the logo alongside it.
+
+```yaml
+organization_name: Example Health Organization
+logo: organization-logo.png
+```
+
+The logo is optional. Use a local static PNG or JPEG up to 2 MiB and 2048 pixels
+on either side. Relative logo paths are resolved from the YAML file's directory.
+The PDFs and HTML embed the logo and its alternative text. The CLI review record
+includes the displayed name and, when supplied, the embedded logo's SHA-256.
+
+```powershell
+python -m healthequity.report outputs/agent_runs/RUN_ID --output output/pdf/branded-audit.pdf --branding branding/report.yaml
+python -m healthequity audit data/samples/diabetes_audit_sample.csv --pdf --branding branding/report.yaml
+```
+
+For Streamlit, set `HEALTHEQUITY_REPORT_BRANDING` to the YAML path in the
+process environment.
+
+```powershell
+$env:HEALTHEQUITY_REPORT_BRANDING = (Resolve-Path branding/report.yaml).Path
+python -m streamlit run streamlit_app.py
+```
+
+In a container, make the YAML and logo available to the application process and
+set the path as seen inside that container. CLI commands also use this default.
+An explicit `--branding` takes precedence. Leaving the setting empty uses the
+HealthEquity Agent presentation.
+
+## Report contents
+
 The renderer validates structured findings against saved evidence before writing.
 It produces a PDF, a standalone responsive HTML companion, and a review JSON
 sidecar. Existing destinations are never overwritten. The sidecar retains the
@@ -48,6 +82,12 @@ headline comparison keeps the attribute, measure, gap, confidence interval
 and review priority together. Group rates use up to three labelled values
 across. The HTML preserves its desktop tables and displays labelled values
 in a single column on a narrow screen.
+
+The A4 web download and the compact PDF store accessible figure descriptions in
+their PDF structure. The HTML companion uses the same alternatives. They describe
+the displayed true and false positive rates and point to the table for exact
+group values. The chart panels use distinct labels and high-contrast fills with
+printed values.
 
 The saved 14,998-stay readmission audit produced
 `output/pdf/HealthEquity_Readmission_Mobile.pdf` in 1.80 seconds with

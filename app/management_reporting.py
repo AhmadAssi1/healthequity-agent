@@ -52,11 +52,13 @@ def ordered_groups(groups):
     return list(groups)
 
 
-def _charts(groups):
+def _charts(attribute, groups):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.ticker import PercentFormatter
+
+    from app.reporting import FPR_COLOR, TPR_COLOR, describe_rates_chart
 
     largest = max((getattr(g, k).value or 0 for g in groups for k in ("tpr", "fpr")), default=0)
     limit = 0.5 if largest <= 0.45 else 1.0
@@ -69,8 +71,8 @@ def _charts(groups):
         height = 2 * panel_height + panel_gap + top_margin + bottom_margin
         figure, axes = plt.subplots(2, 1, figsize=(width, height))
         for ax, (key, title, color) in zip(axes, [
-            ("tpr", "True positive rate (TPR)", "#267488"),
-            ("fpr", "False positive rate (FPR)", "#965528"),
+            ("tpr", "True positive rate (TPR)", TPR_COLOR),
+            ("fpr", "False positive rate (FPR)", FPR_COLOR),
         ], strict=True):
             for i, group in enumerate(batch):
                 value = getattr(group, key).value
@@ -100,6 +102,7 @@ def _charts(groups):
         plt.close(figure)
         yield {"kind": "chart", "data": base64.b64encode(stream.getvalue()).decode("ascii"),
                "height_ratio": height / width,
+               "alt_text": describe_rates_chart(attribute, batch, first=start + 1),
                "text": (f"Groups {start + 1}-{start + len(batch)} of {len(groups)}. "
                         f"Both panels use a 0–{limit:.0%} scale. Bars show observed rates. "
                         "Group-level confidence intervals were not estimated. "
@@ -199,7 +202,7 @@ def apply_management_presentation(context, findings, evidence, metadata):
         if any(group.group_value in (None, "") for group in groups):
             group_note += " Empty (blank) and Missing (null) represent distinct source values."
         blocks = [{"kind": "p", "text": group_note}, {"kind": "table", "role": "group_rates", "rows": rows}]
-        blocks.extend(_charts(groups))
+        blocks.extend(_charts(display(attribute.attribute), groups))
         blocks.append({"kind": "p", "text": "Outcome rate: share with actual positive outcomes. Flagged: share predicted positive. TPR: share of actual positives detected. FPR: share of actual negatives predicted positive. PPV: share of positive predictions with actual positive outcomes. AUROC measures ranking, not probability calibration."})
         for group in groups:
             for key in ("tpr", "fpr", "ppv"):

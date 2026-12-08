@@ -7,6 +7,7 @@ from pathlib import Path
 from time import perf_counter
 
 from app.audit_schemas import AuditFindings
+from app.report_branding import BrandingError, load_report_branding
 from app.reporting import render_report
 from app.tool_contracts import AuditEvidence
 
@@ -41,6 +42,7 @@ def main(argv=None):
     parser.add_argument("--scenario", help="Scenario ID for an evaluation output directory.")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--model-metadata", type=Path, help="Optional supplied provenance JSON; never inferred.")
+    parser.add_argument("--branding", type=Path, help="Optional organization branding YAML.")
     parser.add_argument("--page-one-reviewed", action="store_true", help="Apply approved first-page edits to the reviewed readmission audit.")
     parser.add_argument("--page-two-reviewed", action="store_true", help="Apply approved second-page edits; requires --page-one-reviewed.")
     parser.add_argument("--page-three-reviewed", action="store_true", help="Apply approved race page edits; requires --page-two-reviewed.")
@@ -56,8 +58,10 @@ def main(argv=None):
             raise ValueError("Invalid scenario ID.")
         findings, evidence, trace_id, source = load_saved(args.directory, args.scenario)
         metadata = json.loads(args.model_metadata.read_text(encoding="utf-8")) if args.model_metadata else None
+        branding = load_report_branding(args.branding)
         receipt = render_report(findings, evidence, args.output, run_id=args.directory.name,
                                 trace_id=trace_id, model_metadata=metadata, source_provenance=source,
+                                branding=branding,
                                 page_one_reviewed=args.page_one_reviewed or args.review_complete,
                                 page_two_reviewed=args.page_two_reviewed or args.review_complete,
                                 page_three_reviewed=args.page_three_reviewed or args.review_complete,
@@ -71,6 +75,9 @@ def main(argv=None):
         review.update(source)
         review["render_seconds"] = round(perf_counter() - started, 3)
         review_path.write_text(json.dumps(review, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    except BrandingError as error:
+        print(f"Report branding unavailable. {error}")
+        return 2
     except (OSError, ValueError, KeyError, StopIteration) as error:
         print(f"Report unavailable ({type(error).__name__}); check completed source artifacts and output path.")
         return 2

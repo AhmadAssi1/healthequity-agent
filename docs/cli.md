@@ -83,6 +83,32 @@ run directory exists.
 A passing automated claims verdict still requires human review of narrative
 interpretation. See [Claims Validation](claims-validation.md).
 
+## Audit several CSVs in one batch
+
+```powershell
+python -m healthequity batch first.csv second.csv --branding branding/report.yaml
+```
+
+The CLI processes the supplied files in order using the same guarded agent and
+optional mapping flags as `audit`. It uses the configured OpenAI provider for
+each valid file. Each successful run includes `audit.pdf`, its HTML companion,
+its review record, and the usual audit artifacts. The PDF uses the same draft
+template as `audit --pdf`. [Report branding](pdf-reporting.md#organization-branding)
+is optional and applies to the entire batch.
+
+A batch creates a unique directory under `outputs/agent_batches/` by default.
+The `batch.json` manifest lists each input filename, its status, and its relative
+run and PDF paths when available. Each processed file has a separate run
+directory and `run.json`, including when input validation fails. A file or PDF
+failure leaves completed outputs available and the batch proceeds to the next
+file. Ctrl+C stops the batch and leaves unattempted files marked `pending`.
+
+Batch exit codes are `0` when all PDFs were produced, `1` if any file failed,
+`2` for invalid batch configuration or command syntax, `3` if batch storage
+fails, and `130` if interrupted. The manifest retains the existing audit exit
+code for each attempted file. To review the saved audit runs, pass the batch
+directory to `python -m healthequity.review_saved --root BATCH_DIRECTORY`.
+
 ## Recheck saved outputs without API calls
 
 ```powershell

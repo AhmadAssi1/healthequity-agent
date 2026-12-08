@@ -23,6 +23,7 @@ class ManagementPDF(FPDF):
         self.add_font("Report", fname=fonts / "DejaVuSans.ttf")
         self.add_font("Report", style="B", fname=fonts / "DejaVuSans-Bold.ttf")
         self.set_title(title)
+        self.set_lang("en")
         self.set_author("HealthEquity Agent")
         self.set_producer(f"fpdf2 {FPDF_VERSION}")
         self.set_display_mode("fullpage", "continuous")
@@ -71,7 +72,13 @@ class ManagementPDF(FPDF):
         self.write(5, str(label) + "   ")
         self.set_text_color(*INK)
         self.set_font("Report", "B", 10.5)
-        self.write(5, str(value))
+        value_text = str(value)
+        words = value_text.split(maxsplit=1)
+        if words:
+            first_word_width = self.get_string_width(words[0])
+            if self.w - self.r_margin - self.get_x() < first_word_width <= self.epw:
+                self.ln(5)
+        self.write(5, value_text)
         self.ln(6.3)
 
     def group_rates(self, fields):
@@ -123,19 +130,27 @@ class ManagementPDF(FPDF):
         height = self.epw * block["height_ratio"]
         if self.will_page_break(height + caption_height + 4):
             self.add_page()
-        self.image(io.BytesIO(base64.b64decode(block["data"])), w=self.epw, h=height)
+        self.image(io.BytesIO(base64.b64decode(block["data"])), w=self.epw, h=height,
+                   alt_text=block["alt_text"])
         self.ln(1)
         self.paragraph(block["text"], size=10, color=MUTED)
 
 
 def write_compact_pdf(context, output):
     pdf = ManagementPDF(context["title"], context["generated_at"])
+    branding = context["branding"]
     for index, section in enumerate(context["sections"]):
-        pdf.section = "HealthEquity Agent"
+        pdf.section = "Fairness audit" if branding else "HealthEquity Agent"
         pdf.add_page()
         pdf.section = section["title"]
         pdf.start_section(section["title"])
         if index == 0:
+            if branding:
+                if branding.logo:
+                    width, height = branding.logo.fit(34, 13)
+                    pdf.image(io.BytesIO(branding.logo.png), w=width, h=height, alt_text=branding.logo_alt)
+                    pdf.ln(2)
+                pdf.paragraph(branding.organization_name, size=11, bold=True, color=ACCENT)
             pdf.paragraph(context["title"], size=18, bold=True, after=4)
         pdf.heading(section["title"], 15)
         for block in section["blocks"]:

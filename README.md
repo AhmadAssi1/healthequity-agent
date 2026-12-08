@@ -10,9 +10,67 @@ template for supplied binary tasks. Try the [public beta on Render](https://heal
 to run the bundled audit and download its A4 PDF. The public app uses the
 statistical engine and accepts only synthetic or de-identified CSVs.
 
+## Quickstart
+
+Install Git and Python 3.12, then run the commands for your operating system.
+
+### Windows PowerShell
+
+```powershell
+git clone https://github.com/AhmadAssi1/healthequity-agent.git
+cd healthequity-agent
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m streamlit run streamlit_app.py
+```
+
+### macOS or Linux
+
+```bash
+git clone https://github.com/AhmadAssi1/healthequity-agent.git
+cd healthequity-agent
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m streamlit run streamlit_app.py
+```
+
+Open [localhost:8501](http://localhost:8501) and go to **Demo**. Select
+**Run locally without OpenAI** if shown, then click **Run demo audit**. The
+results should show **14,998 observations**, **4 group attributes**, and the
+**Download draft PDF (A4)** button. This path uses the bundled sample and runs
+without credentials.
+
+The commands further down assume that `python` refers to the virtual
+environment. Activate it with `.\.venv\Scripts\Activate.ps1` on PowerShell or
+`source .venv/bin/activate` in a POSIX shell, or use its executable as above.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    Input["Bundled demo or CSV upload"] --> Validate["Validate data and map columns"]
+    Validate -->|Statistical mode| Tools["Python fairness and statistics"]
+    Validate -->|AI-assisted mode| Agent["Guarded OpenAI agent"]
+    Agent -->|Typed tool calls| Tools
+    Tools -.->|Aggregate evidence| Agent
+    Agent -->|Structured draft| Gate["Validate findings against evidence"]
+    Tools --> Gate
+    Gate --> Result["Results, HTML and PDF"]
+    Result --> Tracking["Aggregate audit records in MLflow"]
+    Tracking -->|Private operations view| Monitoring["Monitoring"]
+    History["Simulated Diabetes batches"] -->|Public drift view| Monitoring
+```
+
+The agent plans analyses through typed tools and receives aggregate evidence.
+Python computes the metrics, tests, and intervals. The statistical path uses
+the same calculation and validation tools. When an upload omits predictions,
+the demo-model path can generate held-out predictions before auditing. The
+web app sends aggregate audit records to MLflow when tracking is configured.
+Its public Monitoring view uses the bundled drift simulation.
+
 ## Current Status
 
-Updated November 26, 2026.
+Updated December 7, 2026.
 
 | Component | Status |
 |---|---|
@@ -22,13 +80,14 @@ Updated November 26, 2026.
 | Guarded agent | OpenAI Responses adapter, corrected analysis plans, strict output schemas, execution budgets and trace records |
 | Claims validation | Structured quantities checked against evidence; controlled English screening; one claim rewrite before a hard stop |
 | Quantitative summary | Rendered from trusted tool evidence and policy; original model draft and grounding verdict retained in the trace |
-| CSV CLI | Custom mappings, automatic artifact saving, failure records, and offline review of saved runs |
+| CSV CLI | Custom mappings, one-file audits, batch audits with per-file PDF exports, and offline review of saved runs |
 | PDF reporting | Phone-readable management PDF with section bookmarks, labelled subgroup rates, TPR/FPR charts, and a responsive HTML companion |
+| Report branding | Optional organization name and logo in the PDF and HTML, configured in [report branding](docs/pdf-reporting.md#organization-branding) |
 | Web interface | Streamlit audit and demo, editable column mapping, and draft PDF download |
 | Monitoring | Six-batch drift and subgroup trends, plus MLflow audit and evaluation metrics in local Compose |
 | Containers | App image and local Compose stack with persistent MLflow storage |
-| Public deployment | Render beta with automatic deploys configured after successful GitHub checks; see the [deployment guide](docs/deployment.md) |
-| Planned product work | Hosted MLflow tracking and white-label configuration |
+| Public deployment | Render beta in statistical mode with automatic deploys configured after successful GitHub checks |
+| Hosted tracking | Render audit runs verified with Supabase PostgreSQL and a private artifact bucket. See the [deployment guide](docs/deployment.md). |
 
 The selected provider is **OpenAI**, using `gpt-4.1-mini` in the recorded live
 runs; the original brief names Gemini. The provider/model configuration remains
@@ -43,26 +102,37 @@ Python. Standalone drafting and PDF rendering retain injectable backend interfac
 
 | Evidence | Confirmed result |
 |---|---|
-| Public demo acceptance | An external tester completed the audit and downloaded the A4 PDF on a phone in under one minute without assistance |
-| November 19 local test checks | **1,207 passed**; one MLflow/SQLAlchemy integration test blocked by Windows application control (excluded from the passing rerun) |
-| Linting | Ruff passed |
-| Consecutive live demo batch | **5/5 completed**, each auditing 14,998 rows across race, gender, age and payer_code |
-| Batch total latency | **44.354-66.574 seconds**, mean **51.363 seconds** |
-| Model activity | Eight model turns and six computation-tool calls per run; first claims verdict passed in all five |
-| Follow-up summary grounding | All five saved candidates passed local grounding/revalidation with no additional provider calls |
+| Public demo acceptance, November 26 | An external tester ran the audit and downloaded the A4 PDF on a phone in under one minute without assistance. |
+| Hosted monitoring, December 3 | Demo and synthetic upload each saved their PDF, results, and trace. The drift simulation progressed from green to amber to red. |
+| Local quality checks, December 7 | Ruff and **1,259 tests** passed. |
+| CLI batch integration, December 7 | Two synthetic CSVs produced branded PDF/HTML reports through a local Responses API fixture. The invalid CSV was rejected before provider access. The configured OpenAI connection was unavailable during this check. |
 
-The live batch preceded the final deterministic summary-grounding stage. Its
-offline preview is separate evidence, not five new live runs. Earlier failed
-batches are retained in the [verification record](docs/week3-agent-verification.md).
-These measurements cover one dataset/model configuration; they do not establish
-general reliability or replace the planned twelve-scenario evaluation.
+Sources include the [deployment verification](docs/deployment.md#week-6-hosted-verification)
+and the earlier [live audit record](docs/week3-agent-verification.md).
 
-The rule-based validator does not certify unrestricted prose. The generated
-quantitative summary keeps policy labels consistent with the evidence; free-text
-limitations and further interpretations still require human review. Results are
-statistical associations, not clinical recommendations or legal determinations.
-See [Claims Validation](docs/claims-validation.md) and
-[Agent Protocol](docs/agent-protocol.md).
+## Evaluation Scorecard
+
+**Approved live evaluation, November 19, 2026.** The 12 scenarios used
+`gpt-4.1-mini` for 10 completed audits and included two expected input refusals.
+
+| Check | Result |
+|---|---:|
+| Executed tool selection matched the expected plan | 10/10 audits |
+| Fixture-backed numeric checks | 176/176 passed |
+| Schema validity, suppression, and automated final claim checks | 10/10 passed each check |
+| Invalid inputs refused before accessing the provider | 2/2 |
+| Completed reports containing unsupported claims in the AI-assisted review | 0/10 |
+| Time per completed audit | 16.34 seconds mean (14.56-19.23 seconds) |
+| Estimated provider cost per completed audit | USD 0.01112 |
+
+All 10 completed audits used the deterministic planner. Results apply to the
+recorded fixture suite and configuration. The
+[approved review](docs/reviews/week4-live-review-20261119.md) contains the
+per-scenario evidence and sign-off. The workflow runs the deterministic suite
+on pull requests and the live suite on pushes to `main` after deterministic
+checks, with a configured provider key. See [evaluation and tracking](docs/evaluation-tracking.md).
+
+Run the deterministic suite locally with `python -m evals`.
 
 ### Demonstration baseline
 
@@ -78,67 +148,42 @@ selection used Validation; Test evaluated the fixed model.
 The [Model Card](docs/model_card.md) records preprocessing, partitions, artifacts,
 and interpretation limits. Test and subgroup calibration remain unassessed.
 
-## Scope Guardrails
+## Scope and Limitations
 
-Version 1 targets one binary task: 30-day hospital readmission. The complete scope
-includes three fairness metrics (demographic parity, equalized odds, and PPV
-differences) with confidence intervals, significance tests, suppression and severity
-policies; a guarded function-calling agent; a 12-scenario evaluation harness; PDF
-reporting; MLflow tracking; Docker and CI/CD; a public deployment; monitoring;
-white-label report configuration; and a CLI batch mode. The status table above
-distinguishes working components from remaining product requirements.
+The launch use case is binary prediction of 30-day hospital readmission.
+Reports cover demographic parity, equalized odds, and positive predictive value
+(PPV) differences with confidence intervals, component rate tests, and group
+suppression and severity policies.
 
-Outside Version 1: regression, multiclass and time-to-event tasks; image/text
-models; causal explanations; automatic bias mitigation or retraining users' models;
-real protected health information; EHR/FHIR integration; accounts, multi-tenant
-storage, billing, and a third-party API. Intersectional groups, subgroup
-calibration plots, and bilingual reporting are stretch work after required gates.
-Clinical recommendations and legal compliance determinations are excluded.
+- The audit estimates associations in the supplied data. Human review is
+  required for free-text interpretations. Clinical and legal determinations are
+  outside the audit's scope.
+- Small groups can be suppressed, and some rates are unavailable when their
+  denominators are zero. The bootstrap treats stays as independent, including
+  in datasets where patients may have repeated stays.
+- Baseline calibration was checked on Validation. Test and subgroup calibration
+  remain unassessed. The upload-trained demo uses a row-level split and is
+  intended for one row per subject.
+- The hosted beta runs the statistical path and accepts CSV. XLSX uploads and
+  OpenAI-assisted operation on the public deployment remain launch follow-ups.
 
 See [Project Scope](docs/project-scope.md) and
-[Implementation Decisions](docs/implementation-decisions.md) for details.
+[Methodology](docs/methodology.md) for the audit and statistical assumptions.
 
+## Roadmap
 
-## Requirements
+The project brief lists these areas as future work in section 3.5.
 
-- Python 3.12
-- Git
+| Area | Future work |
+|---|---|
+| Model coverage | Multiclass and regression models, time-to-event outcomes, and image or text models |
+| Mitigation | Bias mitigation or retraining on behalf of the user |
+| Interpretation | Causal or root-cause analysis of disparities |
+| Clinical data integration | Workflows involving real protected health information, HIPAA business associate agreements, and EHR/FHIR integration |
+| Platform | User accounts, multi-tenant storage, billing, and a third-party API |
+| Stretch items | Intersectional group analysis, subgroup calibration curves, and bilingual Arabic/English reports |
 
-The commands below use Windows PowerShell and should be run from the project root.
-
-## Setup
-
-### 1. Clone the repository
-
-```powershell
-git clone https://github.com/AhmadAssi1/healthequity-agent.git
-cd healthequity-agent
-```
-
-### 2. Create and activate a virtual environment
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-```
-
-### 3. Install dependencies
-
-For application dependencies:
-
-```powershell
-python -m pip install -r requirements.txt
-```
-
-For development, including linting and testing:
-
-```powershell
-python -m pip install -r requirements-dev.txt
-```
-
-The development requirements also install the application dependencies.
-
-### 4. Configure OpenAI
+## OpenAI Configuration
 
 Create `.env` in the repository root with your own key:
 
@@ -166,19 +211,25 @@ The bundled demo CSV contains ready-made predictions:
 python -m healthequity audit data/samples/diabetes_audit_sample.csv
 ```
 
-This command makes live OpenAI requests and consumes API tokens. Default mappings
-are `outcome`, `prediction`, optional `score`, and the present columns from
-`race`, `gender`, `age`, and `payer_code`. For another de-identified CSV:
+Use `python -m healthequity batch first.csv second.csv` to create a separate PDF
+and audit record for each valid file in one run. The command continues past
+individual file failures and writes a batch summary. See the [CLI guide](docs/cli.md#audit-several-csvs-in-one-batch).
+
+Both CLI audit commands make live OpenAI requests for valid files and consume
+API tokens. Default mappings are `outcome`, `prediction`, optional `score`,
+and the present columns from `race`, `gender`, `age`, and `payer_code`. For
+another de-identified CSV, supply the column mappings as follows.
 
 ```powershell
 python -m healthequity audit my_export.csv --outcome actual --prediction label --groups cohort region --score risk
 ```
 
 Labels must be numeric 0/1, with 1 as the positive class. Use `--no-score` to ignore
-a score column. The current CLI requires supplied predictions and accepts CSV.
-XLSX and session-based training are planned upload-flow work.
+a score column. The CLI requires supplied predictions in CSV format.
 
-Each invocation creates a unique directory under `outputs/agent_runs/`:
+A single audit creates a unique directory under `outputs/agent_runs/`. A batch
+creates a summary and separate run directories under `outputs/agent_batches/`.
+Each run contains these artifacts when its processing reaches the relevant stage.
 
 | Artifact | Contents |
 |---|---|
@@ -221,6 +272,10 @@ configuration described above. Select **Run locally without OpenAI** to use the
 statistical tools directly. The web app also uses them when it cannot connect to
 OpenAI and labels the result and PDF as a local statistical audit. Uploaded files
 and web PDF downloads are handled in memory.
+
+CSV rows must match the header's field count. Keep the delimiters for empty
+fields. Audit and Demo share a rolling limit of five audit attempts every ten
+minutes per browser session.
 
 For an upload with outcomes and no mapped predictions, select **Demo model features**
 and click **Train demo model and audit**. Choose columns available before the outcome
@@ -345,10 +400,16 @@ produce a combined equalized-odds p-value. The bootstrap assumes independent
 stays; repeated stays from one patient are a documented limitation.
 
 See [Methodology](docs/methodology.md) for formulas, test-selection rules, and
-interpretation limits. The scenario generator is groundwork for the later
-12-scenario agent evaluation harness, which is not implemented yet.
+interpretation limits. The [12-scenario evaluation suite](docs/week4-evaluation-scenarios.md)
+uses synthetic fixtures and two realistic Diabetes slices.
 
 ## Quality Checks
+
+Install the development requirements, which include the application dependencies.
+
+```powershell
+python -m pip install -r requirements-dev.txt
+```
 
 Run linting:
 
@@ -374,18 +435,14 @@ Check dependency compatibility:
 python -m pip check
 ```
 
-The November 17 full local run passed **1,187 tests**. On November 19, **1,207 tests
-passed** with one MLflow/SQLAlchemy integration test excluded after Windows
-application control blocked its compiled extension; this is not an all-tests pass.
-The report/CLI checks passed all **57 tests**. Provider/orchestration
-tests use scripted responses or injected clients; the standard test suite makes
-no live OpenAI calls. Live CLI benchmarks are separate paid runs.
+The standard test suite uses scripted responses or injected clients for
+provider tests. GitHub Actions and pre-commit run Ruff and tests with coverage
+for `app`, `fairness`, and `healthequity`. See
+[GitHub Actions](https://github.com/AhmadAssi1/healthequity-agent/actions) for the
+latest checks.
 
-The test count does not provide a new coverage measurement. Coverage excludes
-the two live-API demonstration scripts and does not measure notebook training.
-GitHub Actions and pre-commit run Ruff and tests with coverage for `app`,
-`fairness`, and `healthequity`. See [GitHub Actions](https://github.com/AhmadAssi1/healthequity-agent/actions)
-for the latest checks.
+GitHub Actions also uses `pip-audit` to scan the pinned direct Python dependencies
+and their resolved transitive dependencies for known vulnerabilities.
 
 With the project environment active, enable and run local commit checks:
 
@@ -415,6 +472,7 @@ to check only the changes currently staged.
 
 ## Documentation
 
+- [Deployment Guide](docs/deployment.md)
 - [Project Scope](docs/project-scope.md)
 - [Data Card](docs/data_card.md)
 - [Model Card](docs/model_card.md)
@@ -429,7 +487,9 @@ to check only the changes currently staged.
 - [Week 4 Evaluation Scenarios](docs/week4-evaluation-scenarios.md)
 - [Week 4 Evaluation Runner](docs/week4-evaluation.md)
 - [Evaluation Automation and MLflow Tracking](docs/evaluation-tracking.md)
+- [Drift Simulation](docs/drift-simulation.md)
 - [Draft PDF Reporting](docs/pdf-reporting.md)
+- [Hospital Readmission Case Study](docs/case-studies/HealthEquity_Readmission_Case_Study.pdf)
 - [Implementation Decisions - baseline review](docs/implementation-decisions.md)
 
 ## Data Source

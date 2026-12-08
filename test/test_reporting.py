@@ -3,13 +3,15 @@
 import hashlib
 import json
 from copy import deepcopy
+from io import BytesIO
 
 import pytest
+from PIL import Image
 from pypdf import PdfReader
 
 from app.agent import AuditAgent
 from app.llm_config import LLMConfig
-from app.reporting import METHODOLOGY, build_context, render_report
+from app.reporting import METHODOLOGY, build_context, render_report, render_web_report
 from app.tools import AuditToolSession
 from evals.offline_provider import OfflineProvider
 from evals.scenarios import build_scenarios
@@ -82,6 +84,50 @@ def test_report_outputs_contain_provenance_and_escaped_html(report_case, tmp_pat
     assert review["pdf_sha256"] == hashlib.sha256(destination.read_bytes()).hexdigest()
 
 
+@pytest.mark.parametrize("edition", ["compact", "a4"])
+def test_pdf_figures_link_alternative_descriptions_to_drawn_charts(report_case, tmp_path, edition):
+    result, evidence = report_case
+    if edition == "compact":
+        path = tmp_path / "compact.pdf"
+        render_report(result.findings, evidence, path, run_id="audit", trace_id="trace")
+        pdf = path.read_bytes()
+        html = path.with_suffix(".html").read_text(encoding="utf-8")
+    else:
+        pdf, html = render_web_report(result.findings, evidence, run_id="audit", trace_id="trace",
+                                      include_suppressed_labels=False)
+
+    reader = PdfReader(BytesIO(pdf))
+    root = reader.trailer["/Root"]
+    assert root["/Lang"] == "en" and root["/MarkInfo"]["/Marked"]
+    tree = root["/StructTreeRoot"]
+    document = tree["/K"]
+    if isinstance(document, list):
+        document, = document
+        document = document.get_object()
+    figure_ref, = document["/K"]
+    figure = figure_ref.get_object()
+    assert figure["/S"] == "/Figure"
+    alt = figure["/Alt"]
+    assert "eligible groups 1 to 2" in alt
+    assert "Observed true positive rate" in alt and "Observed false positive rate" in alt
+    assert "Tiny" not in alt and "LowPositive" not in alt
+    assert f'alt="{alt}"' in html
+
+    image_page, = [page for page in reader.pages if page.images]
+    assert figure["/Pg"].indirect_reference == image_page.indirect_reference
+    parent_key, figures = tree["/ParentTree"]["/Nums"]
+    assert parent_key == image_page["/StructParents"]
+    mcid = figure["/K"]
+    if isinstance(mcid, list):
+        mcid, = mcid
+    assert figures[mcid] == figure_ref
+    operations = image_page.get_contents().operations
+    start = next(i for i, (operands, operator) in enumerate(operations)
+                 if operator == b"BDC" and operands[1]["/MCID"] == mcid)
+    end = next(i for i in range(start + 1, len(operations)) if operations[i][1] == b"EMC")
+    assert any(operator == b"Do" for _, operator in operations[start + 1:end])
+
+
 def test_existing_reports_are_never_overwritten(report_case, tmp_path):
     result, evidence = report_case
     destination = tmp_path / "draft.pdf"
@@ -143,8 +189,20 @@ def test_saved_report_cli_needs_no_provider_and_retains_source_hashes(report_cas
     (source / "findings.json").write_text(result.findings.model_dump_json(), encoding="utf-8")
     before = {p.name: p.read_bytes() for p in source.iterdir()}
     destination = tmp_path / "audit.pdf"
-    assert main([str(source), "--output", str(destination)]) == 0
+    assets = tmp_path / "branding"
+    assets.mkdir()
+    Image.new("RGB", (100, 60), "#176177").save(assets / "mark.jpg")
+    branding = assets / "report.yaml"
+    branding.write_text("organization_name: Northside & Cedar Clinic\nlogo: mark.jpg\n", encoding="utf-8")
+    assert main([str(source), "--output", str(destination), "--branding", str(branding)]) == 0
+    cover = PdfReader(destination).pages[0]
+    assert "Northside & Cedar Clinic" in cover.extract_text() and cover.images
+    html = destination.with_suffix(".html").read_text(encoding="utf-8")
+    assert 'alt="Northside &amp; Cedar Clinic logo"' in html
+    assert "data:image/png;base64," in html and "mark.jpg" not in html
     review = json.loads(destination.with_suffix(".review.json").read_text())
+    assert review["branding"]["organization_name"] == "Northside & Cedar Clinic"
+    assert len(review["branding"]["logo_sha256"]) == 64
     assert review["source_trace_sha256"] == hashlib.sha256(before["trace.json"]).hexdigest()
     assert review["render_seconds"] < 60
     assert {p.name: p.read_bytes() for p in source.iterdir()} == before

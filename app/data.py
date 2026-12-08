@@ -5,7 +5,7 @@ from contextlib import nullcontext
 import pandas as pd
 
 
-def load_data(path):
+def load_data(path, *, validate_rows=False):
     """Load a UTF-8 CSV path or seekable text stream without renaming headers."""
     with (
         nullcontext(path)
@@ -13,7 +13,7 @@ def load_data(path):
         else open(path, encoding="utf-8-sig", newline="")
     ) as csv_file:
         position = csv_file.tell()
-        reader = csv.reader(csv_file)
+        reader = csv.reader(csv_file, strict=validate_rows)
         # Match pandas' default behavior of skipping blank lines before the header.
         header = next(
             (row for row in reader if row and not (
@@ -24,6 +24,11 @@ def load_data(path):
         duplicates = [name for name, count in Counter(header).items() if count > 1]
         if duplicates:
             raise ValueError(f"Column names must be unique. Duplicates: {duplicates}")
+
+        if validate_rows:
+            for row in reader:
+                if row and len(row) != len(header):
+                    raise ValueError("Each CSV row must have the same number of fields as its header.")
 
         csv_file.seek(position)
         return pd.read_csv(

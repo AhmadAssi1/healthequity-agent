@@ -4,7 +4,8 @@ from unittest.mock import Mock
 
 import pytest
 from lightgbm import LGBMClassifier
-from openai import APIConnectionError
+from openai import APIConnectionError, APITimeoutError
+from PIL import Image
 from pypdf import PdfReader
 from reportlab.lib.pagesizes import A4
 from streamlit.testing.v1 import AppTest
@@ -68,13 +69,80 @@ def test_uploaded_csv_requires_attestation_and_keeps_results_for_the_current_map
     assert not app.file_uploader
 
 
-def test_unreadable_csv_is_rejected_before_showing_the_mapping_controls():
+@pytest.mark.parametrize(
+    "contents",
+    [
+        b"outcome,outcome\n0,1\n",
+        b"outcome,prediction,gender\n0,1,\xff\n",
+        b"outcome,prediction,gender\n0,1,A\x00B\n",
+        b'outcome,prediction,gender\n0,1,"A\n',
+        b'outcome,prediction,gender\n0,1,"A"B\n',
+        b"outcome,prediction,gender\n0,1,A,extra\n",
+        b"outcome,prediction,gender\n0,1,A\n1,0\n",
+    ],
+    ids=["duplicate-header", "invalid-utf8", "nul", "unclosed-quote", "invalid-quote",
+         "extra-field", "short-row"],
+)
+def test_unreadable_csv_is_rejected_before_showing_the_mapping_controls(contents):
     app = AppTest.from_file(str(ENTRY), default_timeout=30).run()
     app.checkbox[0].check().run()
-    app.file_uploader[0].upload("invalid.csv", b"outcome,outcome\n0,1\n").run()
+    app.file_uploader[0].upload("invalid.csv", contents).run()
     assert not app.exception
     assert app.error[0].value.startswith("Upload a readable UTF-8 CSV")
     assert not app.selectbox
+
+
+def test_upload_rejects_oversized_payload_before_parsing(monkeypatch):
+    monkeypatch.setattr(web, "MAX_UPLOAD_MIB", 1)
+    parse = Mock(side_effect=AssertionError("An oversized CSV must not be parsed"))
+    monkeypatch.setattr(web, "load_data", parse)
+    app = AppTest.from_file(str(ENTRY)).run()
+    app.checkbox[0].check().run()
+    app.file_uploader[0].upload("large.csv", b"a" * (1024**2 + 1)).run()
+    assert not app.exception
+    assert app.error[0].value == "The CSV must be 1 MB or smaller."
+    parse.assert_not_called()
+
+
+def test_upload_accepts_bom_quoted_multiline_fields_and_empty_lines():
+    app = AppTest.from_file(str(ENTRY)).run()
+    app.checkbox[0].check().run()
+    contents = '\ufeffoutcome,prediction,gender\r\n1,1,"A,\r\nB"\r\n\r\n0,0,\u00e9\r\n'
+    app.file_uploader[0].upload("valid.csv", contents.encode("utf-8")).run()
+    assert not app.exception and not app.error
+    assert app.multiselect[0].value == ["gender"]
+    assert any(item.value.startswith("2 rows") for item in app.caption)
+
+
+def test_audit_limit_is_shared_by_pages_and_expires(monkeypatch):
+    clock = [100.0]
+    monkeypatch.setattr(web, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(web, "AUDITS_PER_SESSION", 2)
+    audit = Mock(return_value=None)
+    monkeypatch.setattr(web, "run_audit", audit)
+    app = AppTest.from_string(
+        "import streamlit as st\n"
+        "from app.app import show_audit, show_demo\n"
+        "page = st.radio('Page', ['Demo', 'Audit'])\n"
+        "(show_demo if page == 'Demo' else show_audit)()\n"
+    ).run()
+    app.button[0].click().run()
+    clock[0] += 1
+    app.button[0].click().run()
+    assert audit.call_count == 2
+
+    app.radio[0].set_value("Audit").run()
+    app.checkbox[0].check().run()
+    app.file_uploader[0].upload("audit.csv", b"outcome,prediction,gender\n0,1,A\n").run()
+    app.button[0].click().run()
+    assert not app.exception
+    assert "This session allows 2 audits every 10 minutes" in app.warning[0].value
+    assert audit.call_count == 2
+
+    clock[0] = 100 + web.AUDIT_WINDOW_MINUTES * 60
+    app.button[0].click().run()
+    assert not app.warning and not app.exception
+    assert audit.call_count == 3
 
 
 def test_upload_without_predictions_trains_and_reports_on_held_out_rows(monkeypatch):
@@ -145,16 +213,21 @@ def test_local_only_deployment_audits_without_a_model_provider(monkeypatch, uplo
     web.OpenAIProvider.assert_not_called()
 
 
-@pytest.mark.parametrize("setup_fails", [False, True])
-def test_connection_failure_still_produces_labeled_results_and_pdf(monkeypatch, setup_fails):
+@pytest.mark.parametrize(("failure", "expected_reason"), [
+    ("setup", "requires the socksio package"),
+    ("connection", "network connection to OpenAI"),
+    ("timeout", "exceeded the 60-second timeout"),
+])
+def test_connection_failure_still_produces_labeled_results_and_pdf(monkeypatch, failure, expected_reason):
     class UnreachableProvider:
         model_name = "test-model"
 
         def generate(self, **kwargs):
-            raise APIConnectionError(request=Mock(headers={}))
+            error_type = APITimeoutError if failure == "timeout" else APIConnectionError
+            raise error_type(request=Mock(headers={}))
 
     def create_provider(config):
-        if setup_fails:
+        if failure == "setup":
             raise ImportError("Using SOCKS proxy, but the 'socksio' package is not installed.")
         return UnreachableProvider()
 
@@ -164,7 +237,6 @@ def test_connection_failure_still_produces_labeled_results_and_pdf(monkeypatch, 
     app.button[0].click().run()
     assert not app.exception
     assert not app.error
-    expected_reason = "requires the socksio package" if setup_fails else "network connection to OpenAI"
     assert any(expected_reason in item.value for item in app.markdown)
     assert "Local statistical audit" in app.info[0].value
     assert app.download_button[0].label == "Download draft PDF (A4)"
@@ -177,8 +249,12 @@ def test_connection_failure_still_produces_labeled_results_and_pdf(monkeypatch, 
     assert "Local statistical audit" in html
 
 
-def test_tracking_records_one_aggregate_upload_on_rerun(monkeypatch, offline_audit):
+def test_tracking_records_one_aggregate_upload_on_rerun(monkeypatch, tmp_path, offline_audit):
     records = []
+    Image.new("RGBA", (84, 48), "#176177").save(tmp_path / "mark.png")
+    branding_path = tmp_path / "report.yaml"
+    branding_path.write_text("organization_name: Cedar Community Health\nlogo: mark.png\n", encoding="utf-8")
+    monkeypatch.setenv("HEALTHEQUITY_REPORT_BRANDING", str(branding_path))
     monkeypatch.setenv("MLFLOW_TRACKING_URI", "sqlite:///test.db")
     monkeypatch.setattr(web.WebAuditRun, "log", lambda record, uri: records.append(record))
     app = AppTest.from_file(str(ENTRY), default_timeout=60).run()
@@ -204,9 +280,14 @@ def test_tracking_records_one_aggregate_upload_on_rerun(monkeypatch, offline_aud
     assert trace["agent"]["turns"]
     assert all(set(event) == {"name", "latency_ms", "failed"} for event in trace["tools"])
     assert "ExcludedCategory" not in repr((trace, aggregate))
-    browser_pdf = app.session_state["uploaded_audit_result"][2][1]
-    assert any("ExcludedCategory" in page.extract_text() for page in PdfReader(BytesIO(browser_pdf)).pages)
-    assert all("ExcludedCategory" not in page.extract_text() for page in PdfReader(BytesIO(record.pdf)).pages)
+    _, browser_pdf, _, html = app.session_state["uploaded_audit_result"][2]
+    assert 'alt="Cedar Community Health logo"' in html
+    visible_pages = PdfReader(BytesIO(browser_pdf)).pages
+    archived_pages = PdfReader(BytesIO(record.pdf)).pages
+    for pages in (visible_pages, archived_pages):
+        assert "Cedar Community Health" in pages[0].extract_text() and pages[0].images
+    assert any("ExcludedCategory" in page.extract_text() for page in visible_pages)
+    assert all("ExcludedCategory" not in page.extract_text() for page in archived_pages)
 
 
 def test_tracking_records_a_failed_local_tool(monkeypatch):
